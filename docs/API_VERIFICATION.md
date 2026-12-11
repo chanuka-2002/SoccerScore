@@ -1,0 +1,117 @@
+﻿# T01 — External API Feasibility Verification
+
+**Verification date:** 2026-12-11  
+**Repository branch at verification:** `feature/api-verification`  
+**Scope:** Real HTTP requests for DummyJSON and TheSportsDB v1; official provider documentation checked for current plan limits and pagination. No application code, dependencies, or blueprint files were changed. No response bodies containing credentials or personal values are reproduced here.
+
+**Strategy finalization update:** 2026-12-11 — live requests were made for the five proposed club leagues to measure record counts and ID overlap before selecting progressive league loading.
+
+## Method and evidence rules
+
+- DummyJSON requests were sent with PowerShell/.NET `HttpClient`; response status and a sanitized list of JSON field names were recorded. The login and registration test values were kept in memory and are intentionally omitted here.
+- TheSportsDB v1 requests used the public shared free v1 key. The key value is redacted from this report. Calls were made with `HttpClient`; all status codes and response envelope/array sizes below are observed results.
+- Empty/unknown searches and the `page=2` experiment were performed as real requests. An HTTP 200 response with an empty array is recorded as an empty result, not endpoint failure.
+- Provider documentation was used to interpret free-tier constraints. These are time-sensitive provider policies; recheck before implementation/submission.
+
+## DummyJSON authentication and registration
+
+| Operation | Actual request/result | Observed response shape | Feasibility |
+|---|---|---|---|
+| Login | `POST https://dummyjson.com/auth/login` — HTTP 200 using the provider-published demo account (credentials not reproduced). | `id`, `username`, `email`, `firstName`, `lastName`, `gender`, `image`, `accessToken`, `refreshToken`. | Works for a demo/mock login flow. Tokens are returned in JSON; provider docs also describe cookies. A native app can keep tokens in SecureStore and send the access token as a bearer token. |
+| Current profile | `GET https://dummyjson.com/auth/me` with `Authorization: Bearer …` — HTTP 200. | Returns a broad user object; observed keys include the expected identity fields and additional fields such as `password`, `bank`, `ssn`, `address`, and `crypto`. Values are deliberately not copied here. | Works, but do not store, log, or pass through the complete response. Map only the required allowlist (`id`, `username`, `firstName`, `lastName`, `email`, and optionally `image`) and discard sensitive-looking mock fields. |
+| Refresh | `POST https://dummyjson.com/auth/refresh` with the login response’s refresh token — HTTP 200. | `accessToken`, `refreshToken`. | Refresh route works in this test. Confirm token expiry and failure behavior during implementation; never log the token. |
+| Registration | `POST https://dummyjson.com/users/add` — HTTP 201 and a created-user-shaped response. | Returned user fields include an `id` and profile fields (the mock payload also includes sensitive-looking fields). | The add endpoint returns success-shaped data, but does not create a persistent account. |
+| Registration persistence check | After creating a test user with non-production values, attempted `POST /auth/login` with that test user's submitted values — HTTP 400, `Invalid credentials`. Test values are not recorded. | Error object contains a message. | Confirms registration is simulated/non-persistent; do not tell users they can log in with the newly registered account. |
+
+DummyJSON documentation: [Auth](https://dummyjson.com/docs/auth) · [Users](https://dummyjson.com/docs/users).
+
+**Security/behavior note:** DummyJSON is educational mock authentication, not production identity. Its profile endpoint returns more data than SoccerScore needs. Treat the whole response as untrusted, map an explicit allowlist, never persist raw passwords, and do not expose/log tokens or profile payloads.
+
+## TheSportsDB v1 live endpoint results
+
+Requests used the provider’s shared free v1 key, omitted from recorded URLs. These are actual observed responses, not inferred from documentation.
+
+| Capability | Request path and parameters (key redacted) | HTTP / shape observed | Sample available fields (actual returned keys) |
+|---|---|---|---|
+| Club list | `search_all_teams.php?l=English_Premier_League` | 200; `teams` array, 10 records. | `idTeam`, `strTeam`, `strTeamAlternate`, `strTeamShort`, `intFormedYear`, `strSport`, `strLeague`, `idLeague`, `idVenue`, `strStadium`, `strLocation`, `strWebsite`, `strDescriptionEN`, `strCountry`, `strBadge`, `strLogo`, plus alternate-language descriptions and artwork fields. |
+| Club detail/search | `searchteams.php?t=Arsenal`; `lookupteam.php?id=133604` | 200; `teams` array with a matching team. | Same broad team model; nullable fields are present (for example some division/metadata fields). |
+| League list | `all_leagues.php` | 200; `leagues` array, 10 records. | `idLeague`, `strLeague`, `strSport`. |
+| League detail | `lookupleague.php?id=4328` | 200; `leagues` array, 1 record. | `idLeague`, `strSport`, `strLeague`, `strCurrentSeason`, `strCountry`, `dateFirstEvent`, `strDescriptionEN`, social links, badge/logo/artwork. Observed current season value was `2026-2027`. |
+| Player search | `searchplayers.php?p=Danny_Welbeck` | 200; `player` array, 1 record. | `idPlayer`, `idTeam`, `strPlayer`, `strTeam`, `strSport`, `strThumb`, `strCutout`, `strNationality`, `dateBorn`, `strStatus`, `strGender`, `strPosition`, `relevance`. |
+| Club squad | `lookup_all_players.php?id=133604` | 200; `player` array, 10 records. | `idPlayer`, `idTeam`, related IDs, `strNationality`, `strPlayer`, `strTeam`, `strSport`, `dateBorn`, `strStatus`, `strDescriptionEN`, `strPosition`, `strThumb`, `strCutout`, many nullable biography/artwork/profile fields. Returned records included coaching staff as well as players, so filter/display by actual provider role/status only where evidenced. |
+| Standings | `lookuptable.php?l=4328` (league details identified the current season) | 200; `table` array, 5 records. | `idStanding`, `intRank`, `idTeam`, `strTeam`, `strBadge`, `idLeague`, `strLeague`, `strSeason`, `strGroup`, `strForm`, `strDescription`, `intPlayed`, `intWin`, `intLoss`, `intDraw`, `intGoalsFor`, `intGoalsAgainst`, `intGoalDifference`, `intPoints`, `dateUpdated`. Current free result was only five rows, not a full 20-team Premier League table. |
+| Team upcoming fixture | `eventsnext.php?id=133604` | 200; `events` array, 1 record. | Event model includes `idEvent`, `idLeague`, `strSeason`, `strTimestamp`, `strEvent`, `dateEvent`, `dateEventLocal`, `strTime`, `strTimeLocal`, home/away team names and IDs/badges, nullable scores, `strStatus`, `idVenue`, `strVenue`, and artwork. |
+| Team recent result | `eventslast.php?id=133604` | 200; `results` array, 1 record. | Event fields include `idEvent`, `idLeague`, `strSeason`, `strTimestamp`, `dateEvent`, `dateEventLocal`, `strTime`, `strTimeLocal`, `strHomeTeam`, `strAwayTeam`, `idHomeTeam`, `idAwayTeam`, `intHomeScore`, `intAwayScore`, `strStatus`, and venue/artwork fields. Preserve nullable scores; do not coerce unknown values to zero. |
+| League upcoming fixtures | `eventsnextleague.php?id=4328` | 200; `events` array, 1 record. | Event fields include season, time fields, team IDs/names, venue, status and nullable scores. |
+| League past results | `eventspastleague.php?id=4328` | 200; `events` array, 1 record. | Event fields include completed status and scores; score values are represented as strings in the observed response. Normalize carefully. |
+| Match detail | `lookupevent.php?id=2494134` | 200; `events` array, 1 record. | Event detail object returned with the same event fields, including IDs, season, times, teams, nullable scores, status and venue; map only normalized fields needed by the UI. |
+| Empty/unknown query | `searchteams.php?t=` and `search_all_teams.php?l=No_Such_Football_League_T01` | Both 200; `teams` array empty. | Empty result is distinct from transport/API error. |
+
+## Five-league club dataset comparison
+
+Actual GET requests to `search_all_teams.php?l=<league-slug>` were made for each league below using the shared free v1 key (not recorded). Each response was HTTP 200, contained 10 rows with non-empty `idTeam` and `strTeam`, and every row's `strLeague` matched the requested league. IDs were treated as strings and deduplicated within and across the five result sets.
+
+| Requested league | `l` parameter | Rows / unique IDs | Returned `strLeague` | First three returned team names |
+|---|---|---:|---|---|
+| Premier League | `English_Premier_League` | 10 / 10 | English Premier League | Arsenal; Aston Villa; Bournemouth |
+| La Liga | `Spanish_La_Liga` | 10 / 10 | Spanish La Liga | Athletic Bilbao; Atlético Madrid; Barcelona |
+| Bundesliga | `German_Bundesliga` | 10 / 10 | German Bundesliga | Augsburg; Bayer Leverkusen; Bayern Munich |
+| Serie A | `Italian_Serie_A` | 10 / 10 | Italian Serie A | AC Milan; Atalanta; Bologna |
+| Ligue 1 | `French_Ligue_1` | 10 / 10 | French Ligue 1 | Angers; Auxerre; Brest |
+
+**Combined set:** 50 rows and **50 unique club IDs**. All pairwise league comparisons had zero shared `idTeam` values. This confirms five separate, usable result sets at verification time; it does not establish that any individual league is complete. The documented free result cap is 10 teams per request, while each of these five leagues contains more teams than returned in this response.
+
+### Free-tier limits reported by TheSportsDB
+
+The official [v1 API documentation](https://www.thesportsdb.com/documentation) reports a shared free API key and **30 requests/minute** for free users (premium 100/minute; business 120/minute). It lists endpoint-specific free/premium result limits; relevant entries include:
+
+| Endpoint family | Free limit | Premium limit | Practical impact |
+|---|---:|---:|---|
+| Search team (`searchteams.php`) | 1 | 100 | Free search is intentionally narrow (the docs show a single search term such as Arsenal), not a broad multi-result discovery query. |
+| List teams by league/country/sport (`search_all_teams.php`) | 10 | 3,000 | One free request gives at most 10 clubs; observed EPL response contained 10. |
+| All leagues (`all_leagues.php`) | 10 | 3,000 | Observed response contained 10 leagues. |
+| Players for a team (`lookup_all_players.php`) | 10 | 3,000 | Observed squad response contained 10; likely incomplete for a full senior squad and included coaching staff. |
+| Current league table (`lookuptable.php`) | 5 | 100 | Documentation limits table lookup to featured soccer leagues; observed Premier League table contained 5 rows, insufficient for the complete table. |
+| Team next/previous events | 1 | 10 | Docs state free key only shows the home event. Observed requests returned one item. |
+| League next/previous events | 1 | 20 | Observed next and past list requests each returned one item. |
+| Global API rate | 30/min | 100/min | Avoid request bursts and cache via RTK Query. |
+
+The official docs’ v1 endpoint schemas list specific query inputs (`l`, `c`, `s`, or `id` as applicable) but do not document a page/offset/cursor parameter for club listing or schedule endpoints. Premium v2 is described separately and requires a premium key.
+
+## Infinite scroll / pagination finding and final proposed strategy
+
+- Tested the exact same league-list request once without a page parameter and once with `&page=2`. Both returned HTTP 200 and 10 teams, and the returned team ID lists were identical. `page=2` is ignored; this is not native pagination.
+- The official TheSportsDB v1 docs do not define page/offset/cursor for the tested list endpoints. The free endpoint cap is 10 teams per list request. The current EPL list therefore cannot provide the blueprint’s proposed 10-item batch two and beyond from that single request.
+- **Selected proposal — progressive league loading:** on opening club discovery, fetch the Premier League result set and display its 10 clubs. When the user reaches the end of the currently loaded clubs, fetch the next configured league in order (La Liga, Bundesliga, Serie A, Ligue 1), append its real results, and deduplicate by `idTeam`. Cache each successful league response. Allow at most one next-league request in flight; advance the league cursor only after success; on failure retain existing clubs and retry the same league; stop after the final configured league. If a future response is empty or has fewer than 10 entries, still advance only after a successful response and continue to the next league when the user reaches the loaded end. This is **client-side progressive fetching across distinct league queries**, not a provider page/cursor, not native server-side pagination, and not a complete global club catalogue.
+- Based on the current test, this proposal can append five distinct 10-club sets to form a 50-ID finite list. Every request consumes quota; respect the official 30-requests/minute free limit, avoid prefetch bursts, and use RTK Query caching so revisiting the screen does not unnecessarily reload successful league sets. Provider data can change, so runtime code must still deduplicate and handle changed/empty results.
+- **Assignment wording:** the blueprint’s T01 says, “If no server pagination exists, use genuine API results with client-side batching, clearly documented as such; if the rubric mandates server pagination, escalate rather than claiming compliance.” T05 also specifies client-side slices when server pagination is unavailable. This supports proposing the strategy, but the official assignment rubric/lecturer’s interpretation has not been supplied or approved. Treat lecturer approval as outstanding; do not claim the mandatory infinite-scroll requirement is accepted until confirmed.
+- **If server pagination or complete league coverage is mandatory:** TheSportsDB free tier is not suitable for that requirement. Do not claim compliance based on `page=2`; obtain approval to change provider or scope.
+
+## Alternative providers investigated (documentation review; not called live)
+
+1. **API-Football / API-SPORTS** — Official docs describe response paging (including a `page` query parameter) and broad football endpoints; the official free plan currently lists 100 requests/day and 10 requests/minute, with free-plan season availability limited. This is the closest functional alternative for server-paged football data. It requires an account/API key. A key embedded in an Expo mobile bundle is extractable; protecting it properly would require a server-side proxy, which conflicts with this assignment’s no-custom-backend constraint unless the student approves a scope change. The 100/day quota can also be tight during development. Sources: [pricing](https://www.api-football.com/pricing), [v3 documentation](https://www.api-football.com/documentation-v3), [pagination/quota guidance](https://www.api-football.com/news/post/how-to-optimize-api-sports-calls-and-quota-usage).
+2. **football-data.org** — Official documentation includes limit/offset parameters for paged collection endpoints. Its free plan currently lists 12 competitions, fixtures/results/league tables (scores/schedules may be delayed), and 10 requests/minute. It is a plausible fixtures/results/table source but is not a demonstrated full replacement for player profile and squad needs; authenticated token handling in a mobile client also requires a conscious exposure decision. Sources: [pricing](https://www.football-data.org/pricing), [coverage](https://www.football-data.org/coverage), [v4 quickstart/API docs](https://www.football-data.org/documentation/quickstart).
+
+These are feasibility candidates only; neither was integrated, registered for, or live-tested during T01.
+
+## Recommended API strategy
+
+- Keep DummyJSON only as clearly labeled educational/mock authentication. Use SecureStore for tokens, expect simulated registration, and map an allowlisted profile object; never persist passwords or broad profile responses.
+- TheSportsDB v1 is feasible for basic club search/details, a limited league list/details, player search/details, a partial squad, a partial table, and a small number of fixtures/results. Keep it as the current no-backend data source only if partial free-tier data is acceptable and all capped/empty states are disclosed.
+- Proposed infinite-scroll implementation is progressive fetch of the five verified league datasets, with ID deduplication and RTK Query caching. It is client-side progressive loading—not native server pagination—and yields only the observed 50-club snapshot, not complete league rosters or global coverage. Lecturer/rubric approval remains outstanding.
+- Keep incomplete standings (5 rows), squads (10 records, including staff), and fixtures/results (one item per tested free schedule request) explicitly labeled as provider limitations; do not imply these are complete.
+- If mandatory infinite scroll means server page/cursor requests, request developer approval to evaluate API-Football or another paginated provider and separately resolve key exposure (an approved backend/proxy or explicit acceptance of a client-exposed key). `football-data.org` may complement match/league data, but does not appear sufficient alone for all planned player/squad requirements.
+- No provider switch, paid service, backend, feature implementation, dependency change, commit, or push was performed.
+
+## Sources
+
+- [DummyJSON authentication documentation](https://dummyjson.com/docs/auth)
+- [DummyJSON users documentation](https://dummyjson.com/docs/users)
+- [TheSportsDB v1 API documentation and free limits](https://www.thesportsdb.com/documentation)
+- [TheSportsDB free API overview](https://www.thesportsdb.com/API.php)
+- [API-Football pricing](https://www.api-football.com/pricing)
+- [API-Football v3 docs](https://www.api-football.com/documentation-v3)
+- [football-data.org pricing](https://www.football-data.org/pricing)
+- [football-data.org coverage](https://www.football-data.org/coverage)
+- [football-data.org quickstart/API docs](https://www.football-data.org/documentation/quickstart)
+
