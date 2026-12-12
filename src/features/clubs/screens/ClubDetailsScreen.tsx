@@ -10,6 +10,7 @@ import { LoadingIndicator } from '../../../components/LoadingIndicator';
 import { useGetClubDetailsQuery, sportsErrorMessage } from '../../../services/sportsApi';
 import { ClubBadge } from '../components/ClubBadge';
 import { websiteUrl } from '../../../utils/websiteUrl';
+import { FavouriteToggle } from '../../favourites/components/FavouriteToggle';
 import { colors, fontSizes, fontWeights, radii, spacing, touchTargets } from '../../../theme';
 import type { RootStackParamList } from '../../../navigation/types';
 
@@ -53,6 +54,7 @@ export function ClubDetailsScreen({ route }: Props) {
               <Text style={styles.body}>{club.country ?? 'Country unavailable'}</Text>
               <Text style={styles.body}>{club.league?.name ?? 'League unavailable'}</Text>
               <Text style={styles.body}>Founded: {club.foundedYear ?? 'Unavailable'}</Text>
+              <FavouriteToggle club={club} />
             </View>
             <Section
               title="Club history"

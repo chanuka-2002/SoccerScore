@@ -3,6 +3,10 @@ import { store } from '../../src/app/store';
 import { sportsApi } from '../../src/services/sportsApi';
 import { createLeagueRequester } from '../../src/features/clubs/requestLeague';
 
+jest.mock('@react-native-async-storage/async-storage', () =>
+  jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);
+
 // Exercise the real RTK Query cache and adapter; only the HTTP transport is mocked.
 jest.mock('@reduxjs/toolkit/query/react', () => {
   const actual = jest.requireActual<typeof import('@reduxjs/toolkit/query/react')>(

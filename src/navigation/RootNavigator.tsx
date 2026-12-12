@@ -13,6 +13,7 @@ import {
   selectSessionError,
 } from '../features/auth/selectors';
 import { initializeSession } from '../features/auth/authThunks';
+import { hydrateFavourites } from '../features/favourites/favouritesSlice';
 import { ClubDetailsScreen } from '../features/clubs/screens/ClubDetailsScreen';
 import { MatchDetailsScreen } from '../features/matches/screens/MatchDetailsScreen';
 import { LeagueDetailsScreen } from '../features/leagues/screens/LeagueDetailsScreen';
@@ -35,6 +36,10 @@ export function RootNavigator() {
   useEffect(() => {
     void dispatch(initializeSession());
   }, [dispatch]);
+
+  useEffect(() => {
+    if (status === 'authenticated' && user?.id) void dispatch(hydrateFavourites(user.id));
+  }, [dispatch, status, user?.id]);
 
   if (isInitializing) {
     return (
