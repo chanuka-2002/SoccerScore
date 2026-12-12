@@ -67,3 +67,23 @@ export function mapClubSummaries(value: unknown): ClubSummary[] {
     country,
   }));
 }
+
+/** Search treats provider null/empty results and invalid individual records as no usable matches. */
+export function mapClubSearchSummaries(value: unknown): ClubSummary[] {
+  const envelope = envelopeSchema.safeParse(value);
+  if (!envelope.success) throw new Error('Invalid club search response.');
+  const clubs = new Map<string, ClubSummary>();
+  for (const row of envelope.data.teams ?? []) {
+    const club = mapClubDetails(row);
+    if (club && !clubs.has(club.id)) {
+      clubs.set(club.id, {
+        id: club.id,
+        name: club.name,
+        badgeUrl: club.badgeUrl,
+        league: club.league,
+        country: club.country,
+      });
+    }
+  }
+  return [...clubs.values()];
+}

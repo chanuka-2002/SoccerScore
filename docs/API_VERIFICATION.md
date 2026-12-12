@@ -68,6 +68,29 @@ Requests used the provider’s shared free v1 key, omitted from recorded URLs. T
 | Match detail | `lookupevent.php?id=2494134` | 200; `events` array, 1 record. | Event detail object returned with the same event fields, including IDs, season, times, teams, nullable scores, status and venue; map only normalized fields needed by the UI. |
 | Empty/unknown query | `searchteams.php?t=` and `search_all_teams.php?l=No_Such_Football_League_T01` | Both 200; `teams` array empty. | Empty result is distinct from transport/API error. |
 
+## T07 — Club search endpoint verification — 2026-12-12
+
+Requests below used the provider-approved public test key already configured locally; the key is omitted from URLs and output. Queries were sent to `GET /searchteams.php?t=<URL-encoded-club-name>` using the existing v1 base URL. Results are small observations of the free test endpoint, not a promise of complete global search coverage.
+
+| Query / case | HTTP and observed result |
+|---|---|
+| Exact `Arsenal` | 200; one valid club, ID `133604`, name `Arsenal`. |
+| Partial `Arsen` | 200; one valid club, ID `133604`, name `Arsenal`. |
+| Short partial `Ars` | 200; one valid club, `Arsimi`; Arsenal was not in this response. |
+| Lowercase `arsenal` | 200; one valid club, name `Arsenal`. |
+| Name with a space `Manchester United` | 200; one valid club, name `Manchester United`. Spaces were URL-encoded in the request. |
+| No match `NoSuchSoccerClub987654` | 200; `teams: null`. This differs from the earlier empty-query probe, which returned an empty array. Both are normalized to an empty result in the app. |
+| One-character `a` | 200; one valid record, `AaB`. The application does not send one-character searches remotely. |
+| Missing `t` parameter | A follow-up during the same burst returned HTTP 429; this does not establish how the endpoint validates a missing parameter. |
+
+Nullable fields were present in matched club records (including null division and language-description fields). The existing team mapper safely maps the fields used by SoccerScore and keeps missing country, badge and league values nullable. Search results are runtime-validated, invalid club records are discarded, and stable provider IDs are deduplicated.
+
+The provider's current [official API documentation](https://www.thesportsdb.com/documentation) specifies **one result per free `searchteams.php` request** (premium documentation lists up to 100). The tests above each returned one record; this is consistent with, but does not independently establish, the provider limit. No `page`, offset or cursor behavior is documented for this search endpoint. Do not treat it as comprehensive worldwide search. During repeat probes a 429 was observed; the existing shared-key cooldown handles that status. The previously documented 30-requests/minute free limit remains, and the shared key can have other callers.
+
+**T07 strategy:** issue a debounced RTK Query name search for normalized queries of at least two characters, then merge the single provider result with locally filtered clubs already present in the five verified league RTK Query caches. The cache fallback recovers other matching clubs from those loaded datasets when the provider's free one-result response is incomplete. Search does not prefetch all leagues and cannot see uncached clubs locally; the available league catalogue is itself limited (observed up to 10 clubs per league). Present this as search across the provider's narrow free result plus currently cached league data, not a complete worldwide club directory. Country/league filtering and sorting are local operations and issue no additional requests.
+
+No invalid-parameter response beyond the rate-limited missing-parameter probe is claimed. No premium key, paid service or alternate provider was used.
+
 ## Five-league club dataset comparison
 
 Actual GET requests to `search_all_teams.php?l=<league-slug>` were made for each league below using the shared free v1 key (not recorded). Each response was HTTP 200, contained 10 rows with non-empty `idTeam` and `strTeam`, and every row's `strLeague` matched the requested league. IDs were treated as strings and deduplicated within and across the five result sets.

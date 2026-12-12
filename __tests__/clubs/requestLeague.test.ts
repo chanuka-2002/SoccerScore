@@ -12,7 +12,7 @@ jest.mock('@reduxjs/toolkit/query/react', () => {
   const actual = jest.requireActual<typeof import('@reduxjs/toolkit/query/react')>(
     '@reduxjs/toolkit/query/react',
   );
-  return { ...actual, fetchBaseQuery: () => () => mockTransport() };
+  return { ...actual, fetchBaseQuery: () => (args: unknown) => mockTransport(args) };
 });
 jest.mock('../../src/app/config', () => ({
   appConfig: {
@@ -25,7 +25,7 @@ jest.mock('../../src/app/config', () => ({
 }));
 
 const response = (id: string) => ({ data: { teams: [{ idTeam: id, strTeam: `Test ${id}` }] } });
-const mockTransport = jest.fn<() => Promise<ReturnType<typeof response>>>();
+const mockTransport = jest.fn<(args: unknown) => Promise<{ data: unknown }>>();
 const request = createLeagueRequester(store.dispatch);
 const league = 'English_Premier_League';
 beforeEach(() => {
@@ -83,5 +83,49 @@ describe('RTK Query discovery adapter', () => {
     await old;
     await expect(fresh).rejects.toThrow('cancelled');
     expect(mockTransport).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('RTK Query club search endpoint', () => {
+  it('normalizes query whitespace, maps the response and reuses a case-insensitive cache key', async () => {
+    mockTransport.mockResolvedValueOnce({
+      data: {
+        teams: [
+          {
+            idTeam: '133604',
+            strTeam: 'Arsenal',
+            strSport: 'Soccer',
+            strLeague: 'English Premier League',
+            idLeague: '4328',
+            strCountry: 'England',
+          },
+        ],
+      },
+    });
+    const first = await store
+      .dispatch(sportsApi.endpoints.searchClubs.initiate('  Arsen   '))
+      .unwrap();
+    const second = await store.dispatch(sportsApi.endpoints.searchClubs.initiate('arsen')).unwrap();
+    expect(first.map(({ id, name }) => [id, name])).toEqual([['133604', 'Arsenal']]);
+    expect(second).toEqual(first);
+    expect(mockTransport).toHaveBeenCalledTimes(1);
+    expect(mockTransport.mock.calls[0]?.[0]).toEqual({
+      url: 'test-only/searchteams.php',
+      params: { t: 'Arsen' },
+    });
+  });
+
+  it('normalizes a provider null result to an empty successful result', async () => {
+    mockTransport.mockResolvedValueOnce({ data: { teams: null } });
+    await expect(
+      store.dispatch(sportsApi.endpoints.searchClubs.initiate('No Such Club 9981')).unwrap(),
+    ).resolves.toEqual([]);
+  });
+
+  it('skips short queries without issuing a provider request', async () => {
+    await expect(
+      store.dispatch(sportsApi.endpoints.searchClubs.initiate(' A ')).unwrap(),
+    ).resolves.toEqual([]);
+    expect(mockTransport).not.toHaveBeenCalled();
   });
 });
