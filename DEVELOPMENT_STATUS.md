@@ -23,7 +23,7 @@ This tracker follows [docs/SoccerScore_Development_Blueprint.md](docs/SoccerScor
 | T05 | Assigned twist: infinite scroll | P0 | Pass | Implemented progressive league fetching, filtering, refresh, retry, deduplication and concurrency/stale-response protection. Typecheck, ESLint (two existing warnings), 59 tests, full formatting, Expo Doctor 20/20, Android export and diff check passed. Developer-reported manual Expo Go verification: 35/35 passed; category breakdown below. | T04 | No remaining implementation/verification blockers. Lecturer/rubric interpretation remains unapproved; this is not native server-side pagination or complete league coverage. |
 | T06 | Favourites | P0 | Pass | Core acceptance criteria passed; 8/8 essential developer-reported Expo Go checks passed. Retained automated results: TypeScript PASS, ESLint PASS with two existing warnings, Jest 76/76, full-project formatting PASS, Expo Doctor 20/20, Android export PASS and diff check PASS. | T03, T04 | Extended manual scenarios listed in the T06 record remain unverified; they do not negate the completed core acceptance criteria. |
 | T07 | Search and filters | P1 | Pass | Implemented verified club name search, debounce, cache-aware local fallback, filters, sorting, favourites and ID-based details navigation. Technical verification: typecheck PASS; lint PASS with two existing warnings; Jest 12 suites / 95 tests PASS; full formatting PASS; Expo Doctor 20/20 PASS; Android export PASS; `git diff --check` PASS. Developer-reported manual acceptance: 15/15 essential checks passed, zero failures, zero unverified essential checks. | T04, T05 | No outstanding essential T07 verification. Provider coverage/rate-limit uncertainty remains; see below. |
-| T08 | League discovery and details | P1 | Pending | Not implemented or tested. | T01, T04 | Implement with verified endpoints; disclose free-tier limit of five table rows and one fixture per schedule request. |
+| T08 | League discovery and details | P1 | Pass | Implemented curated league browsing/search, ID-based details, participating clubs, provider-backed seasons and standings. Technical checks: TypeScript PASS, ESLint PASS with two existing warnings, Jest 111/111, formatting PASS, Expo Doctor 20/20, Android export PASS, diff check PASS. Developer-reported manual acceptance: 20/20 essential checks passed, zero reported failures and zero outstanding essential checks. | T01, T04 | No outstanding essential verification. Free directory, club, season and standings coverage remain limited as documented below. |
 | T09 | Player details and squads | P1 | Pending | Not implemented or tested. | T01, T06, T07 | Implement with verified endpoints; free squad response is capped at 10 and includes staff records. |
 | T10 | Matches and results | P1 | Pending | Not implemented or tested. | T01, T04, T08 | Implement with verified event responses; document timestamp/time-zone semantics and one-item free schedule limit. |
 | T11 | Settings and About | P1 | Pending | Not implemented or tested. | T03 | Not implemented. |
@@ -67,7 +67,7 @@ T01 verification and the proposed API strategy are recorded in [docs/API_VERIFIC
 - TheSportsDB free tier cannot provide native infinite-scroll pagination or complete club/squad/standings/schedule datasets. Proposed progressive league loading must be approved by the lecturer/rubric owner; otherwise obtain approval for a paginated provider and key-protection/scope strategy.
 - Confirm exact submission cutoff and required artifacts against the official assignment brief; the blueprint says it was not included.
 - Final visual design remains open.
-- T02 foundation and manual Expo Go navigation smoke testing are complete (developer-reported). T03 implementation, automated checks and developer-reported manual Expo Go authentication verification are complete. Token renewal was not specifically confirmed. T04 football discovery/details code and developer-reported live API/device acceptance are complete; the approved Expo patch resolved the Expo Doctor gate. T05 progressive discovery implementation and developer-reported manual verification are complete. T06 implementation is recorded below; developer-reported manual verification is pending.
+- T02 foundation and manual Expo Go navigation smoke testing are complete (developer-reported). T03 implementation, automated checks and developer-reported manual Expo Go authentication verification are complete. Token renewal was not specifically confirmed. T04 football discovery/details code and developer-reported live API/device acceptance are complete; the approved Expo patch resolved the Expo Doctor gate. T05 progressive discovery implementation and developer-reported manual verification are complete. T06 and T07 implementation, technical verification and essential developer-reported manual acceptance are complete. T08 remains in progress pending developer-reported device acceptance.
 - Existing npm audit findings remain unresolved pending developer review of SDK-compatible dependency remediation. No forced fix was run.
 - No application feature behavior, API endpoint, authentication flow, infinite scroll, or favourites implementation is claimed by T02.
 
@@ -351,4 +351,61 @@ The developer reports 15/15 checks passed, with zero failures and zero unverifie
 
 - No definitive invalid-parameter response was obtained; the missing-parameter probe encountered HTTP 429. The UI distinguishes the provider rate-limit response through existing sports API error handling.
 - Free remote search returns one result per query. Local fallback only covers the five league datasets already fetched and cached; the Search screen deliberately does not fetch all leagues at once. No complete worldwide-search claim is made.
-- No essential manual verification remains outstanding. No commit, push or T08 work occurred.
+- No essential manual verification remained outstanding when T07 was finalized. No commit or push occurred during T07 finalization; T08 proceeded afterward in its own task.
+
+## T08 — League features — 2026-12-12
+
+**Status: Pass.** Implementation, live provider probes, technical checks and essential acceptance are complete. The developer reports 20/20 essential Expo Go checks passed with zero failures and zero outstanding essential checks. These are developer-reported device results; Codex did not perform physical-device testing.
+
+### Implemented
+
+- Added typed league summary/details/season/standing domain models, Zod-validated provider mapping, safe league website/logo URLs, null-preserving optional statistics, invalid-row rejection and stable ID deduplication.
+- Extended the existing RTK Query `sportsApi` with the capped all-leagues directory, ID-based league details, provider season list, and standings by league ID plus explicit season. The existing club-by-league endpoint is reused for participating clubs; no separate HTTP client or eager five-league details requests were added. Season and standings requests start only when the Standings section is selected.
+- Added verified IDs `4328`, `4335`, `4331`, `4332`, and `4334` to the five existing league configuration entries. Home now has distinct league-detail cards and retains the prior filter chips and progressive club FlatList. League logos use validated provider images where available and a Feather fallback otherwise.
+- Search now has Clubs/Leagues entity selection. Clubs remains the default with its existing query, filters, sorting and favourites unchanged. League search is case-insensitive over the five configured entries plus distinct Soccer entries from the capped directory request; the UI discloses that the catalogue is incomplete.
+- Replaced the League Details placeholder with About, Clubs and Standings sections. Participating clubs reuse ClubCard/FavouriteToggle and navigate by club ID. Standings preserve provider order/rank and are horizontally scrollable; missing numeric values display unavailable, and the five-row limitation is stated. Season options come from league metadata and the provider season response; the app does not infer a season from the calendar. Club Details now links to league details only when a valid provider league ID exists.
+- Added mapper, standings validation, directory merge, partial/case-insensitive search and RTK endpoint/cache tests. No authentication or favourites logic was changed, and no dependency or blueprint change was made.
+
+### Live API verification
+
+T08 HTTP requests used the existing local public test configuration; no key is included in logs or this file. Actual endpoint counts, selected response fields, the current-season results, free caps and query notes are in [docs/API_VERIFICATION.md](docs/API_VERIFICATION.md). All five existing club-list queries returned HTTP 200 and ten valid rows; they confirmed the five league IDs and canonical names. All five `lookupleague.php` and season queries returned HTTP 200; details identified the provider's `2026-2027` current season. `lookuptable.php?l={id}&s=2026-2027` returned HTTP 200 and five rows for each configured league. These are partial free-tier datasets, not complete club rosters or tables. The directory endpoint returned ten records; country search was not selected as the application catalogue source because its observed response was partial. No 429 occurred during this T08 probe set; rate limiting was not deliberately exhausted. No historical season table coverage was claimed.
+
+### Changed files
+
+- Added `src/features/leagues/types.ts`, `src/features/leagues/leagueMappers.ts`, `src/features/leagues/leagueCatalogue.ts`, `src/features/leagues/cachedLeagueCatalogue.ts`, `src/features/leagues/components/LeagueBadge.tsx`, `src/features/leagues/components/LeagueCard.tsx`, `src/features/leagues/components/LeagueStandingsTable.tsx`, `__tests__/leagues/leagueMappers.test.ts`, `__tests__/leagues/leagueCatalogue.test.ts` and `__tests__/leagues/leagueApi.test.ts`.
+- Modified `src/features/clubs/leagues.ts`, `src/features/clubs/screens/ClubDetailsScreen.tsx`, `src/features/home/components/DiscoveryHeader.tsx`, `src/features/home/screens/HomeScreen.tsx`, `src/features/leagues/screens/LeagueDetailsScreen.tsx`, `src/features/search/screens/SearchScreen.tsx` and `src/services/sportsApi.ts` for T08 behavior.
+- Updated `docs/API_VERIFICATION.md`, this tracker and `AI_USAGE.md`. The format gate also required LF normalization in flagged previously existing T07 files: `src/features/search/cachedClubCatalogue.ts`, `src/features/search/debouncedSearch.ts`, `src/features/search/searchFilters.ts`, `src/utils/searchText.ts`, `src/services/clubMappers.ts`, `__tests__/clubs/requestLeague.test.ts`, `__tests__/search/clubSearchMapper.test.ts` and `__tests__/search/searchFilters.test.ts`; this did not change T07 logic. No dependencies or master blueprint changes were made.
+
+### Verification run by Codex
+
+| Check | Result |
+|---|---|
+| `npm.cmd run typecheck` | Pass |
+| `npm.cmd run lint` | Exit 0; two existing unused-variable warnings in `.github/modernize/.runtime/agent-hooks/guardModernizeDelegation.mjs`; no T08 warnings/errors |
+| `npm.cmd test -- --runInBand` | Pass — 15 suites, 111 tests (95 prior + 16 T08 tests) |
+| `npm.cmd run format:check` | Pass — all configured files use Prettier style |
+| `npx.cmd expo-doctor` | Pass — 20/20 |
+| `npx.cmd expo export --platform android` | Pass — bundled `index.ts` (1,110 modules). Existing Expo Router root-detection message for `src/app` and Node color environment notices remain; React Navigation is still the configured architecture. |
+| `git diff --check` | Pass; exit 0 with Git LF-to-CRLF normalization notices. |
+
+The first full format check flagged 18 files. `git ls-files --eol` confirmed the previously tracked LF-in-index/CRLF-in-worktree mismatch in existing T07 files; newly added/changed T08 files were also formatted. Only flagged files were passed to Prettier, after which the complete project check passed.
+
+### Essential manual Expo Go acceptance — developer-reported
+
+The developer reports all 20 essential checks passed: zero reported failures and zero outstanding essential checks. Codex did not perform physical-device testing.
+
+| Area | Result |
+|---|---:|
+| Home and league discovery — cards, correct details navigation, existing filters, Home infinite scroll | 4/4 PASS |
+| League search — Clubs/Leagues modes, full/partial league name search, existing club search | 4/4 PASS |
+| League Details — all five configured leagues, name/logo/country, description/available metadata, About/Clubs/Standings sections | 4/4 PASS |
+| Clubs and standings — club records, Club Details navigation, favourites, actual ranks/points, season selection, partial coverage disclosure | 6/6 PASS |
+| Integration and regression — network error/retry, back navigation/authentication/persistent favourites | 2/2 PASS |
+| **Total essential checks** | **20/20 PASS** |
+
+### Limitations and blockers
+
+- Free `all_leagues.php` provides only ten records; the app combines those with the five curated leagues but does not claim complete world coverage. Free season discovery returns five season identifiers; historical standings were not exhaustively tested.
+- Free league tables returned only five rows for each tested league and cannot be presented as complete tables. Free club lists returned ten records per league and may be incomplete.
+- The T05 interpretation remains progressive client-side fetching rather than native server pagination, and lecturer/rubric approval is still uncertain. T07 club search still has its one-result remote cap plus only cached club fallback.
+- No essential developer-reported device verification remains outstanding. No commit, push or T09 work occurred.

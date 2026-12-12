@@ -3,9 +3,25 @@ import type { BaseQueryFn, FetchArgs, FetchBaseQueryError } from '@reduxjs/toolk
 
 import { appConfig } from '../app/config';
 import type { ClubDetails, ClubSummary } from '../types/football';
-import type { DiscoveryLeague } from '../features/clubs/leagues';
 import { mapClubResponse, mapClubSearchSummaries, mapClubSummaries } from './clubMappers';
 import { normalizeSearchText } from '../utils/searchText';
+import type {
+  LeagueDetails,
+  LeagueSeason,
+  LeagueStanding,
+  LeagueSummary,
+} from '../features/leagues/types';
+import {
+  mapLeagueDetailsResponse,
+  mapLeagueDirectoryResponse,
+  mapLeagueSeasonsResponse,
+  mapLeagueStandingsResponse,
+} from '../features/leagues/leagueMappers';
+
+export interface LeagueStandingsQuery {
+  leagueId: string;
+  season: string;
+}
 
 const request = fetchBaseQuery({ baseUrl: appConfig.apis.theSportsDbBaseUrl, timeout: 15000 });
 let retryAfter = 0;
@@ -68,7 +84,76 @@ export const sportsApi = createApi({
   baseQuery,
   keepUnusedDataFor: 300,
   endpoints: (builder) => ({
-    getClubsByLeague: builder.query<ClubSummary[], DiscoveryLeague>({
+    getLeagueDirectory: builder.query<LeagueSummary[], void>({
+      async queryFn(_arg, _api, _options, fetch) {
+        const result = await fetch({ url: 'all_leagues.php' });
+        if (result.error) return { error: result.error };
+        try {
+          return { data: mapLeagueDirectoryResponse(result.data) };
+        } catch {
+          return {
+            error: {
+              status: 'CUSTOM_ERROR',
+              error: 'The football provider returned an unusable league directory.',
+            },
+          };
+        }
+      },
+    }),
+    getLeagueDetails: builder.query<LeagueDetails | null, string>({
+      async queryFn(id, _api, _options, fetch) {
+        if (!/^\d+$/.test(id))
+          return { error: { status: 'CUSTOM_ERROR', error: 'This league ID is invalid.' } };
+        const result = await fetch({ url: 'lookupleague.php', params: { id } });
+        if (result.error) return { error: result.error };
+        try {
+          return { data: mapLeagueDetailsResponse(result.data, id) };
+        } catch {
+          return {
+            error: {
+              status: 'CUSTOM_ERROR',
+              error: 'The football provider returned unusable league details.',
+            },
+          };
+        }
+      },
+    }),
+    getLeagueSeasons: builder.query<LeagueSeason[], string>({
+      async queryFn(id, _api, _options, fetch) {
+        if (!/^\d+$/.test(id))
+          return { error: { status: 'CUSTOM_ERROR', error: 'This league ID is invalid.' } };
+        const result = await fetch({ url: 'search_all_seasons.php', params: { id } });
+        if (result.error) return { error: result.error };
+        try {
+          return { data: mapLeagueSeasonsResponse(result.data) };
+        } catch {
+          return {
+            error: { status: 'CUSTOM_ERROR', error: 'The provider returned invalid season data.' },
+          };
+        }
+      },
+    }),
+    getLeagueStandings: builder.query<LeagueStanding[], LeagueStandingsQuery>({
+      async queryFn({ leagueId, season }, _api, _options, fetch) {
+        if (!/^\d+$/.test(leagueId) || !season.trim())
+          return {
+            error: { status: 'CUSTOM_ERROR', error: 'The league or season selection is invalid.' },
+          };
+        const result = await fetch({
+          url: 'lookuptable.php',
+          params: { l: leagueId, s: season },
+        });
+        if (result.error) return { error: result.error };
+        try {
+          return { data: mapLeagueStandingsResponse(result.data) };
+        } catch {
+          return {
+            error: { status: 'CUSTOM_ERROR', error: 'The provider returned invalid standings.' },
+          };
+        }
+      },
+    }),
+    getClubsByLeague: builder.query<ClubSummary[], string>({
       async queryFn(league, _api, _options, fetch) {
         const result = await fetch({ url: 'search_all_teams.php', params: { l: league } });
         if (result.error) return { error: result.error };
@@ -124,4 +209,12 @@ export const sportsApi = createApi({
   }),
 });
 
-export const { useGetClubsByLeagueQuery, useGetClubDetailsQuery, useSearchClubsQuery } = sportsApi;
+export const {
+  useGetLeagueDirectoryQuery,
+  useGetLeagueDetailsQuery,
+  useGetLeagueSeasonsQuery,
+  useGetLeagueStandingsQuery,
+  useGetClubsByLeagueQuery,
+  useGetClubDetailsQuery,
+  useSearchClubsQuery,
+} = sportsApi;

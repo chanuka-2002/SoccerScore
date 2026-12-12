@@ -30,6 +30,10 @@ export function HomeScreen() {
     (clubId: string) => navigation.navigate('ClubDetails', { clubId }),
     [navigation],
   );
+  const openLeague = useCallback(
+    (leagueId: string) => navigation.navigate('LeagueDetails', { leagueId }),
+    [navigation],
+  );
   const renderItem = useCallback<ListRenderItem<ClubSummary>>(
     ({ item }) => <ClubCard club={item} onPress={openClub} />,
     [openClub],
@@ -73,6 +77,7 @@ export function HomeScreen() {
               }}
               featured={featured}
               onClubPress={openClub}
+              onLeaguePress={openLeague}
             />
             {initialError ? (
               <ErrorState message={initialError} onRetry={() => void controller.retry()} />

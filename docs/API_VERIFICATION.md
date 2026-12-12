@@ -159,3 +159,48 @@ These are feasibility candidates only; neither was integrated, registered for, o
 - [football-data.org coverage](https://www.football-data.org/coverage)
 - [football-data.org quickstart/API docs](https://www.football-data.org/documentation/quickstart)
 
+## T08 — League endpoints and free-tier feasibility — 2026-12-12
+
+Requests used the already configured, provider-approved public test key from the ignored local `.env`; credentials are omitted. No deliberate rate-limit threshold test or paid endpoint was used. Endpoint definitions and documented quotas were checked against [TheSportsDB API documentation](https://www.thesportsdb.com/documentation) and its [v1 guide](https://www.thesportsdb.com/docs_api_guide.php).
+
+### Five configured league IDs and teams
+
+Fresh `GET search_all_teams.php?l=<verified T01 query>` probes returned HTTP 200 for each league, with ten valid clubs per response. The first valid team record confirmed the returned league ID, canonical API name and country:
+
+| Configured league | Verified ID | Canonical API name | Country | Club rows |
+|---|---:|---|---|---:|
+| Premier League | `4328` | English Premier League | England | 10 |
+| La Liga | `4335` | Spanish La Liga | Spain | 10 |
+| Bundesliga | `4331` | German Bundesliga | Germany | 10 |
+| Serie A | `4332` | Italian Serie A | Italy | 10 |
+| Ligue 1 | `4334` | French Ligue 1 | France | 10 |
+
+These are capped available records, not complete league club lists. An additional request with `l=4328` returned HTTP 200 but zero teams; `l=English Premier League` returned ten. The existing five verified underscore-form query slugs continue to return ten. The feature reuses those slugs for configured leagues and the verified canonical English league name for non-configured details where participating-club retrieval is offered.
+
+### League directory and details
+
+| Endpoint | Actual result |
+|---|---|
+| `all_leagues.php` | HTTP 200; `leagues` array of 10 records on the free key. The first records were English Premier League (`4328`), English League Championship (`4329`) and Scottish Premier League (`4330`). This is not a comprehensive global catalogue. |
+| `search_all_leagues.php?c=Spain&s=Soccer` | HTTP 200; response envelope key was `countries`, with five returned rows in this probe (including Copa del Rey and Primera División RFEF Group 1). The payload key differs from the endpoint's semantic name. It did not establish complete country coverage and is not used as the app's catalogue source. |
+| `lookupleague.php?id=<configured ID>` | HTTP 200 and one matching league record for each of the five verified IDs. Records included `idLeague`, `strLeague`, `strSport`, `strCountry`, `intFormedYear`, `strWebsite`, `strDescriptionEN`, `strCurrentSeason`, `strBadge` and `strLogo` fields. The five tested records populated the selected metadata; a focused Premier League check found no null values in its selected metadata fields, while standings-only fields were absent from the league-details record as expected. Mapper tests cover absent and null optional fields without inventing values. |
+
+Observed details values were: Premier League formed 1992; La Liga 1929; Bundesliga 1963; Serie A 1929; Ligue 1 1932. All five detail responses reported `strCurrentSeason=2026-2027` at verification time and provided logo, English description and website values. Those are observations, not hardcoded presentation data; screens use the response for details and safe-link validation.
+
+### Seasons and standings
+
+| Endpoint/query | Actual result |
+|---|---|
+| `search_all_seasons.php?id=<configured ID>` | HTTP 200 for all five IDs; each response contained five season objects with `strSeason` identifiers. The free list did not include `idSeason`; observed lists were partial/historical and did not include `2026-2027`, even though league details reported it as `strCurrentSeason`. |
+| `lookuptable.php?l=<configured ID>&s=2026-2027` | HTTP 200 for all five IDs; each response contained exactly five rows. Each row included `idTeam`, `strTeam`, `strBadge`, `intRank`, `strSeason`, `intPlayed`, `intWin`, `intDraw`, `intLoss`, `intGoalsFor`, `intGoalsAgainst`, `intGoalDifference` and `intPoints`. Numeric statistics were returned as strings. Each row reported the requested season. |
+
+The Premier League sample included Arsenal at provider rank 1 with 14 played, 9 wins, 4 draws, 1 loss, +10 goal difference and 31 points. Other leagues also returned real rows; no row values are embedded into the app. Results confirm the current season query was available for these five leagues at test time, but the free table cap is five rows and does not provide complete standings. Historical season table availability was not exhaustively tested; an empty result is displayed as unavailable rather than filled in. Season selection uses provider identifiers only: the league-detail `strCurrentSeason` plus up to five records from the capped season endpoint. The app does not infer a season from the calendar year.
+
+### Limits, errors and implementation strategy
+
+- The current official documentation states a 10-record free limit for `all_leagues.php`, five rows for free league standings and five returned season entries (premium limits differ). The app discloses these limits and avoids calling league details for all five entries merely to populate Home.
+- No HTTP 429 was observed in this T08 probe set. Do not treat this as proof of unlimited access: the existing shared free key is documented at 30 requests/minute and prior T07 probes did encounter HTTP 429. No intentional burst or quota exhaustion test was performed. The existing RTK Query base-query cooldown remains in effect.
+- The UI uses a local, ID-verified five-league catalogue on Home and merges that with the capped `all_leagues.php` free directory only when league search is opened. Results are explicitly described as limited, not a complete football league directory. Country listing was not selected as a source because its observed response was partial and did not establish target-league coverage.
+- League details are fetched independently by ID. Seasons and standings requests are deferred until the Standings section is selected; season is included in the RTK Query cache key. Standings preserve provider ranks and row order, reject malformed numeric rows, keep omitted statistics null, deduplicate teams by provider ID, and visibly state that only the provider's limited rows may be available.
+- No endpoint behavior beyond the listed probes is claimed. Existing T05 progressive club fetching remains client-side—not server pagination—and lecturer/rubric approval is still outstanding. T07 club search coverage remains limited to one free remote result plus already cached club records.
+

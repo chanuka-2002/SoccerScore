@@ -1,9 +1,14 @@
 /** T01-verified query configuration, not API response data or invented IDs. */
 export const discoveryLeagues = [
-  { name: 'Premier League', query: 'English_Premier_League' },
-  { name: 'La Liga', query: 'Spanish_La_Liga' },
-  { name: 'Bundesliga', query: 'German_Bundesliga' },
-  { name: 'Serie A', query: 'Italian_Serie_A' },
-  { name: 'Ligue 1', query: 'French_Ligue_1' },
+  {
+    id: '4328',
+    name: 'Premier League',
+    country: 'England',
+    query: 'English_Premier_League',
+  },
+  { id: '4335', name: 'La Liga', country: 'Spain', query: 'Spanish_La_Liga' },
+  { id: '4331', name: 'Bundesliga', country: 'Germany', query: 'German_Bundesliga' },
+  { id: '4332', name: 'Serie A', country: 'Italy', query: 'Italian_Serie_A' },
+  { id: '4334', name: 'Ligue 1', country: 'France', query: 'French_Ligue_1' },
 ] as const;
 export type DiscoveryLeague = (typeof discoveryLeagues)[number]['query'];

@@ -5,6 +5,9 @@ import { discoveryLeagues } from '../../clubs/leagues';
 import type { DiscoverySelection } from '../../clubs/progressiveDiscovery';
 import type { ClubSummary } from '../../../types/football';
 import { colors, fontSizes, fontWeights, radii, spacing, touchTargets } from '../../../theme';
+import { useAppSelector } from '../../../app/hooks';
+import { selectCachedConfiguredLeagues } from '../../leagues/cachedLeagueCatalogue';
+import { LeagueCard } from '../../leagues/components/LeagueCard';
 
 type Props = {
   firstName: string;
@@ -12,8 +15,17 @@ type Props = {
   onSelect: (league: DiscoverySelection) => void;
   featured: ClubSummary[];
   onClubPress: (id: string) => void;
+  onLeaguePress: (id: string) => void;
 };
-export function DiscoveryHeader({ firstName, selected, onSelect, featured, onClubPress }: Props) {
+export function DiscoveryHeader({
+  firstName,
+  selected,
+  onSelect,
+  featured,
+  onClubPress,
+  onLeaguePress,
+}: Props) {
+  const leagues = useAppSelector(selectCachedConfiguredLeagues);
   return (
     <View style={styles.sections}>
       <View style={styles.hero}>
@@ -24,6 +36,14 @@ export function DiscoveryHeader({ firstName, selected, onSelect, featured, onClu
       </View>
       <Text accessibilityRole="header" style={styles.heading}>
         Browse leagues
+      </Text>
+      <View style={styles.leagueCards}>
+        {leagues.map((league) => (
+          <LeagueCard key={league.id} league={league} onPress={onLeaguePress} />
+        ))}
+      </View>
+      <Text accessibilityRole="header" style={styles.heading}>
+        Filter clubs by league
       </Text>
       <View style={styles.leagues}>
         <Pressable
@@ -72,6 +92,7 @@ export function DiscoveryHeader({ firstName, selected, onSelect, featured, onClu
 }
 const styles = StyleSheet.create({
   sections: { gap: spacing.md, paddingBottom: spacing.md },
+  leagueCards: { gap: spacing.xs },
   hero: {
     backgroundColor: colors.secondary,
     borderRadius: radii.large,
