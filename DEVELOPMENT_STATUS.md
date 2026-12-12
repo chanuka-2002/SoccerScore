@@ -26,7 +26,7 @@ This tracker follows [docs/SoccerScore_Development_Blueprint.md](docs/SoccerScor
 | T08 | League discovery and details | P1 | Pass | Implemented curated league browsing/search, ID-based details, participating clubs, provider-backed seasons and standings. Technical checks: TypeScript PASS, ESLint PASS with two existing warnings, Jest 111/111, formatting PASS, Expo Doctor 20/20, Android export PASS, diff check PASS. Developer-reported manual acceptance: 20/20 essential checks passed, zero reported failures and zero outstanding essential checks. | T01, T04 | No outstanding essential verification. Free directory, club, season and standings coverage remain limited as documented below. |
 | T09 | Player details and squads | P1 | Pass | Implemented verified player/squad RTK Query endpoints, normalized models, squad section, player search/detail, player favourites and All/Clubs/Players filtering. Live probes are recorded in [docs/API_VERIFICATION.md](docs/API_VERIFICATION.md). Automated verification: TypeScript PASS; ESLint PASS with two existing warnings; Jest 17 suites / 125 tests PASS; full formatting PASS; Expo Doctor 20/20 PASS; Android export PASS; `git diff --check` PASS. Developer-reported manual acceptance: 25/25 essential checks passed, zero reported failures and zero outstanding essential checks. Codex did not perform physical-device testing. | T01, T06, T07 | No outstanding essential T09 verification. Free squad/search coverage and other provider limitations remain documented; role classification has a non-blocking T12/T13 follow-up below. |
 | T10 | Matches and results | P1 | Pass | Implemented event models/mappers, RTK Query endpoints, Matches tab, Home previews, club/league event sections and ID-only match details. Technical verification passed; developer-reported manual acceptance: 30/30 essential checks passed, zero failures, zero outstanding essential checks. | T01, T04, T08 | Essential T10 acceptance is complete. Complete schedule/result coverage, timezone semantics and shared rate-limit uncertainty remain documented provider limitations. |
-| T11 | Settings and About | P1 | Pending | Not implemented or tested. | T03 | Not implemented. |
+| T11 | Settings and About | P1 | Pass | Reworked Settings profile/account/application/session sections; implemented About information, configured Expo version, safe provider links, data/limitations and privacy disclosures; reused existing logout flow. Technical verification passed except the first network-interrupted Expo Doctor run, which passed 20/20 on the requested retry. Developer-reported manual acceptance: 23/23 essential checks passed, zero failures, zero outstanding essential checks. | T03 | No outstanding essential T11 acceptance checks. Existing provider/tooling limitations remain documented. |
 | T12 | UI and resilience | P0 usability; P2 polish | Pending | Not implemented or tested. | T04; cross-feature | No implemented screens/states to verify. |
 | T13 | Quality gates | P0 | Pending | No feature tests/lint/device QA recorded. | T03–T12 | Jest/RNTL suite and QA matrix are not implemented/run. |
 | T14 | Submission and documentation | P0 | In Progress | README, AGENTS, AI usage record, tracker, `.env.example`, and T01 API verification report are created; final submission materials and demo evidence remain outstanding. | T01–T13 | Confirm official rubric, submission cutoff/artifacts; complete implementation-linked documentation and demo evidence. |
@@ -490,6 +490,55 @@ The first format check identified 27 flagged source/test files. `git ls-files --
 Actual HTTP probes on 2026-12-12 returned HTTP 200 for `eventsnext.php?id=133604`, `eventslast.php?id=133604`, `eventsnextleague.php?id=4328`, `eventspastleague.php?id=4328`, and `lookupevent.php` with an ID obtained from an actual returned event. Each sampled response contained one record. Upcoming scores were null. A separately sampled past-league event returned string scores including zero and explicit `strStatus=1H`; the app treats this as provider status, but does not claim live-score coverage. Detailed response fields and date/time evidence are in [docs/API_VERIFICATION.md](./API_VERIFICATION.md).
 
 The documented free endpoint limit is one event per request for these team/league next/previous routes. The shared 30-requests/minute free-key limit remains documented but was not independently measured or deliberately exhausted. Actual event availability and fixture/results coverage are incomplete. Provider local and non-local date/time fields matched in the one inspected event but do not establish a general timezone contract; timestamp conversion is intentionally not performed. Existing T05 progressive-fetching lecturer approval uncertainty, T07 search coverage, T08 partial league/standings coverage, T09 squad/player-search coverage and the Expo Router notice remain outstanding observations.
+
+## T11 — Settings and About — 2026-12-12
+
+**Status: Pass.** Implementation, automated verification and developer-reported essential manual acceptance are complete. Codex did not perform physical-device testing.
+
+### Implementation
+
+- Reorganized Settings into Profile, Account, Application, and Session sections with reusable `SettingsSection`, `SettingsRow`, and `ProfileHeader` components.
+- Profile uses the existing allowlisted authenticated user in Redux; no profile request is made. HTTPS profile images fall back to initials or a Feather user icon. Missing username/email fields have safe display fallbacks and long profile text can wrap.
+- Account information explains the DummyJSON demonstration identity and local privacy/storage behavior. Application information includes the app version, sourced at runtime from the configured Expo app version, provider attribution and concise data limitations.
+- About describes SoccerScore and its implemented feature areas, academic context, TheSportsDB/DummyJSON attribution with validated official links, provider coverage/timezone/live-score limitations, simulated registration, SecureStore tokens, account-scoped local favourites, logout behavior, and the absence of cross-device favourite synchronization or a production auth backend. No developer identity was added.
+- Logout retains the existing confirmation and thunk. A screen-local in-flight guard prevents duplicate submissions. The existing thunk clears SecureStore tokens and remote API caches; auth and favourites reducers clear active in-memory state while the user-scoped AsyncStorage favourite record remains intact. Root navigation continues to enforce the auth boundary.
+- Added focused tests for display-name, initials and missing optional profile-field fallback logic. Existing auth/favourites behavior was reused, not rewritten.
+
+### Formatting investigation
+
+The initial full Prettier check flagged 19 files. The tracked T10 files passed `prettier --check --end-of-line crlf`; `git ls-files --eol` showed LF in the Git index and CRLF working-tree files under `core.autocrlf=true`, so those flags were line-ending-only, not T10 formatting/content issues. T11-created files were formatted directly. `.prettierrc.json` now sets `endOfLine: auto`, preserving either checkout convention and making the full format check portable without reformatting unrelated T10 source. No application code outside T11 was altered for formatting.
+
+### Verification performed by Codex
+
+| Command | Result |
+|---|---|
+| `npm.cmd run typecheck` | PASS |
+| `npm.cmd run lint` | Exit 0; two existing warnings remain in `.github/modernize/.runtime/agent-hooks/guardModernizeDelegation.mjs`; no T11 lint errors |
+| `npm.cmd test -- --runInBand` | PASS — 20 suites, 139 tests (135 existing + 4 T11 profile-display tests) |
+| `npm.cmd run format:check` | PASS — full configured project check |
+| `npx.cmd expo-doctor` | PASS — requested final retry completed 20/20 checks. A prior attempt during implementation was interrupted by network connectivity to `exp.host`; no dependency or app configuration change was made to address it. |
+| `npx.cmd expo export --platform android` | PASS — Android bundle exported from `index.ts` (1,121 modules); existing Expo Router root-detection and Node color-environment notices remain |
+| `git diff --check` | PASS — exit 0; existing LF-to-CRLF normalization warnings remain |
+
+Formatting investigation found the initial 19 warnings were T11 style formatting plus CRLF/LF checkout mismatch in already-formatted T10 files (`core.autocrlf=true`; index LF, worktree CRLF). Those T10 files passed Prettier when checked with CRLF. T11 files were formatted directly, and `.prettierrc.json` sets `endOfLine: auto` so the full check works with either Windows or LF checkout conventions without rewriting unrelated files. No dependency or master-blueprint changes were made. Existing API and tooling limitations remain documented.
+
+### Developer-reported manual acceptance
+
+The developer reports **23/23 essential Expo Go checks passed**, with **zero reported failures** and **zero outstanding essential checks**. Codex did not perform physical-device testing. Scenarios outside this essential checklist are not claimed as manually verified.
+
+| Area | Developer-reported result |
+|---|---:|
+| Settings and profile — tab, name, username/email, image/fallback, readable scrolling | 5/5 PASS |
+| About — screen, version, features/academic information, attribution, both provider links, limitations/privacy, back navigation | 8/8 PASS |
+| Authentication and logout — confirmation, cancel, confirmed return to Login, protected routes, favourite restoration | 5/5 PASS |
+| Regression — five tabs, Home infinite scrolling, club/league/player search, matches/details, club/player favourites | 5/5 PASS |
+| **Total essential checks** | **23/23 PASS** |
+
+### Git review and retained limitations
+
+The Git diff is scoped to T11 implementation, focused tests, documentation, and `.prettierrc.json` line-ending behavior. No unrelated functional changes were found. `.env` remains ignored; no staged changes or private credentials were found. The `endOfLine: auto` decision accommodates Windows CRLF conversion while accepting LF files; it did not introduce unrelated source changes.
+
+Preserve the documented T05 lecturer-approval uncertainty; T07 search, T08 league/standings, T09 player/squad and T10 fixtures/results coverage limitations; provider timezone and shared rate-limit uncertainty; the T12/T13 squad staff-role classification follow-up; two existing ESLint warnings; and Expo Router root-detection/Node color-environment notices. Scenarios beyond the 23 essential checks are not claimed as manually verified.
 
 ### Developer-reported manual acceptance
 
