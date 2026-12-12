@@ -22,7 +22,7 @@ This tracker follows [docs/SoccerScore_Development_Blueprint.md](docs/SoccerScor
 | T04 | Home and club details | P0 | Pass | Implementation and live HTTP verification complete; 26/26 developer-reported Expo Go checks passed. Approved Expo 58.1.3 patch installed. Final typecheck, lint, 40 tests, full formatting, Expo Doctor 20/20, Android export and diff check passed. | T03 | No outstanding T04 acceptance blockers. Existing API limitations, lecturer pagination-approval uncertainty and non-blocking warnings remain documented. |
 | T05 | Assigned twist: infinite scroll | P0 | Pass | Implemented progressive league fetching, filtering, refresh, retry, deduplication and concurrency/stale-response protection. Typecheck, ESLint (two existing warnings), 59 tests, full formatting, Expo Doctor 20/20, Android export and diff check passed. Developer-reported manual Expo Go verification: 35/35 passed; category breakdown below. | T04 | No remaining implementation/verification blockers. Lecturer/rubric interpretation remains unapproved; this is not native server-side pagination or complete league coverage. |
 | T06 | Favourites | P0 | Pass | Core acceptance criteria passed; 8/8 essential developer-reported Expo Go checks passed. Retained automated results: TypeScript PASS, ESLint PASS with two existing warnings, Jest 76/76, full-project formatting PASS, Expo Doctor 20/20, Android export PASS and diff check PASS. | T03, T04 | Extended manual scenarios listed in the T06 record remain unverified; they do not negate the completed core acceptance criteria. |
-| T07 | Search and filters | P1 | Pending | Not implemented or tested. | T04, T05 | Verify provider search capabilities and data scope. |
+| T07 | Search and filters | P1 | Pass | Implemented verified club name search, debounce, cache-aware local fallback, filters, sorting, favourites and ID-based details navigation. Technical verification: typecheck PASS; lint PASS with two existing warnings; Jest 12 suites / 95 tests PASS; full formatting PASS; Expo Doctor 20/20 PASS; Android export PASS; `git diff --check` PASS. Developer-reported manual acceptance: 15/15 essential checks passed, zero failures, zero unverified essential checks. | T04, T05 | No outstanding essential T07 verification. Provider coverage/rate-limit uncertainty remains; see below. |
 | T08 | League discovery and details | P1 | Pending | Not implemented or tested. | T01, T04 | Implement with verified endpoints; disclose free-tier limit of five table rows and one fixture per schedule request. |
 | T09 | Player details and squads | P1 | Pending | Not implemented or tested. | T01, T06, T07 | Implement with verified endpoints; free squad response is capped at 10 and includes staff records. |
 | T10 | Matches and results | P1 | Pending | Not implemented or tested. | T01, T04, T08 | Implement with verified event responses; document timestamp/time-zone semantics and one-item free schedule limit. |
@@ -311,3 +311,44 @@ The developer reported these results; Codex did not perform device testing. The 
 The seven flagged files were `src/components/DiscoveryFooter.tsx`, `src/features/clubs/progressiveDiscovery.ts`, `src/features/clubs/requestLeague.ts`, `src/features/clubs/useClubDiscovery.ts`, `src/features/home/components/DiscoveryHeader.tsx`, `src/features/home/screens/HomeScreen.tsx` and `__tests__/clubs/progressiveDiscovery.test.ts`. `git ls-files --eol` showed `i/lf w/crlf` for all seven before correction; Git has `core.autocrlf=true`, while the repository index stores LF. Prettier's default LF output differed only in line endings: after formatting, `git diff --ignore-all-space --exit-code` reported no content differences and the normalized blob hashes matched the index. No JSX, TypeScript, tests or application logic were changed in these files. Prettier normalized the worktree endings to LF, after which the complete project format check passed.
 
 No live football API behavior changed. The previously documented TheSportsDB limitations remain unchanged. No T07 work, dependency installation, commit or push occurred.
+
+## T07 — Search and filtering — 2026-12-12
+
+**Status: Pass.** Implementation and technical verification are complete. The developer reports all 15 essential Expo Go checks passed (zero failures; zero unverified essential checks). These are developer-reported device results; Codex did not perform device testing.
+
+### API finding and implemented strategy
+
+- Actual HTTP checks using the existing provider-approved public test key are recorded in [API_VERIFICATION.md](docs/API_VERIFICATION.md). Verified: exact `Arsenal`, partial `Arsen`, lower-case `arsenal`, and spaced `Manchester United` returned HTTP 200; `Ars` returned a single different partial match (`Arsimi`); a unique no-match term returned HTTP 200 with `teams: null`; nullable provider fields were present. The no-match `null` response is normalized to an empty result.
+- Official TheSportsDB v1 documentation lists a free `searchteams.php` result cap of one record per query and premium up to 100. Actual sample queries returned one result. A missing-`t` probe returned HTTP 429 during repeated probing, so invalid-parameter semantics were inconclusive. The already-documented free 30 requests/minute limit/shared-key behavior remains relevant.
+- Search debounces normalized input by 400 ms, skips remote calls below two characters and for empty input, normalizes whitespace, and uses the existing RTK Query sports API/cache. RTK Query `currentData` plus a debounced-query guard prevents stale responses from appearing for a newer input. Query serialization reuses cache across case/spacing-equivalent inputs.
+- The free remote result is merged with case-insensitive matches from already-cached results for the five configured leagues. The Search tab does not prefetch all leagues. Thus the feature searches the provider’s one-result free response plus clubs cached from Home; local data is limited to previously loaded league responses (observed up to ten clubs per league), not every club worldwide. API-derived country values and five league filters are applied locally; sorting is stable A–Z/Z–A and never mutates cached arrays or causes a request.
+- Favourites reuse the T06 Redux selectors/toggle and hydration protection via `ClubCard`. Detail navigation continues to pass only the club ID; React Navigation retains the Search tab screen state while returning from Club Details.
+
+### Changed files
+
+- Added `src/features/search/debouncedSearch.ts`, `src/features/search/searchFilters.ts`, `src/features/search/cachedClubCatalogue.ts`, `src/utils/searchText.ts`, `__tests__/search/searchFilters.test.ts` and `__tests__/search/clubSearchMapper.test.ts`.
+- Modified `src/features/search/screens/SearchScreen.tsx`, `src/services/sportsApi.ts`, `src/services/clubMappers.ts`, and `__tests__/clubs/requestLeague.test.ts`.
+- Updated `docs/API_VERIFICATION.md`, this tracker and `AI_USAGE.md`. No dependencies, authentication, favourites, Home pagination logic or master blueprint changes were made.
+
+### Automated verification
+
+The focused search/service tests passed: 3 suites, 22 tests. Final full suite: 12 suites, 95 tests passed. `npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd run format:check`, `npx.cmd expo-doctor`, `npx.cmd expo export --platform android`, and `git diff --check` all exited successfully. Expo Doctor passed 20/20. Android bundling succeeded for 1,105 modules; Expo printed its existing `src/app` Expo Router root-detection notice despite the React Navigation setup. Lint has two existing unused-variable warnings in `.github/modernize/.runtime/agent-hooks/guardModernizeDelegation.mjs`, with no errors.
+
+During the full format gate, 11 previously tracked T04/T06 files initially failed Prettier because `core.autocrlf=true` left CRLF worktree endings while the index and Prettier output use LF. The files were normalized to LF; comparison ignoring whitespace showed no source-content changes. `npm.cmd run format:check` now passes. Git emits line-ending normalization notices during `git diff --check`, which exits 0.
+
+### Essential manual Expo Go acceptance — developer-reported
+
+The developer reports 15/15 checks passed, with zero failures and zero unverified essential checks. Codex did not perform these device tests.
+
+| Area | Result |
+|---|---:|
+| Search functionality — known club, partial name, lowercase, nonexistent-club empty state, clear search | 5/5 PASS |
+| Filters and sorting — country, league, combined filters, A–Z/Z–A, reset | 5/5 PASS |
+| Integration and regression — add/remove favourites, Home/Favourites synchronization, Club Details navigation and search-state preservation, network error/retry, Home infinite scroll | 5/5 PASS |
+| **Total essential checks** | **15/15 PASS** |
+
+### Remaining limitations
+
+- No definitive invalid-parameter response was obtained; the missing-parameter probe encountered HTTP 429. The UI distinguishes the provider rate-limit response through existing sports API error handling.
+- Free remote search returns one result per query. Local fallback only covers the five league datasets already fetched and cached; the Search screen deliberately does not fetch all leagues at once. No complete worldwide-search claim is made.
+- No essential manual verification remains outstanding. No commit, push or T08 work occurred.

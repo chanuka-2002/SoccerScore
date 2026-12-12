@@ -4,7 +4,8 @@ import type { BaseQueryFn, FetchArgs, FetchBaseQueryError } from '@reduxjs/toolk
 import { appConfig } from '../app/config';
 import type { ClubDetails, ClubSummary } from '../types/football';
 import type { DiscoveryLeague } from '../features/clubs/leagues';
-import { mapClubResponse, mapClubSummaries } from './clubMappers';
+import { mapClubResponse, mapClubSearchSummaries, mapClubSummaries } from './clubMappers';
+import { normalizeSearchText } from '../utils/searchText';
 
 const request = fetchBaseQuery({ baseUrl: appConfig.apis.theSportsDbBaseUrl, timeout: 15000 });
 let retryAfter = 0;
@@ -101,7 +102,26 @@ export const sportsApi = createApi({
         }
       },
     }),
+    searchClubs: builder.query<ClubSummary[], string>({
+      serializeQueryArgs: ({ queryArgs }) => normalizeSearchText(queryArgs).toLocaleLowerCase(),
+      async queryFn(rawQuery, _api, _options, fetch) {
+        const query = normalizeSearchText(rawQuery);
+        if (query.length < 2) return { data: [] };
+        const result = await fetch({ url: 'searchteams.php', params: { t: query } });
+        if (result.error) return { error: result.error };
+        try {
+          return { data: mapClubSearchSummaries(result.data) };
+        } catch {
+          return {
+            error: {
+              status: 'CUSTOM_ERROR',
+              error: 'The football provider returned an invalid club search response.',
+            },
+          };
+        }
+      },
+    }),
   }),
 });
 
-export const { useGetClubsByLeagueQuery, useGetClubDetailsQuery } = sportsApi;
+export const { useGetClubsByLeagueQuery, useGetClubDetailsQuery, useSearchClubsQuery } = sportsApi;
