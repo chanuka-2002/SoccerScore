@@ -18,7 +18,11 @@ import { EmptyState } from '../../../components/EmptyState';
 import { ErrorState } from '../../../components/ErrorState';
 import { LoadingIndicator } from '../../../components/LoadingIndicator';
 import { ScreenContainer } from '../../../components/ScreenContainer';
-import { sportsErrorMessage, useSearchClubsQuery } from '../../../services/sportsApi';
+import {
+  sportsErrorMessage,
+  useGetLeagueDirectoryQuery,
+  useSearchClubsQuery,
+} from '../../../services/sportsApi';
 import type { ClubSummary } from '../../../types/football';
 import { colors, fontSizes, fontWeights, radii, spacing, touchTargets } from '../../../theme';
 import { normalizeSearchText } from '../../../utils/searchText';
@@ -35,11 +39,18 @@ import {
   type SearchSortOrder,
 } from '../searchFilters';
 import { selectCachedClubCatalogue, searchLeagueOptions } from '../cachedClubCatalogue';
+import { mergeLeagueCatalogues, searchLeagues } from '../../leagues/leagueCatalogue';
+import { selectCachedConfiguredLeagues } from '../../leagues/cachedLeagueCatalogue';
+import { LeagueCard } from '../../leagues/components/LeagueCard';
+import type { LeagueSummary } from '../../leagues/types';
+
+type SearchEntity = 'clubs' | 'leagues';
 
 type Navigation = NavigationProp<RootStackParamList>;
 
 export function SearchScreen() {
   const navigation = useNavigation<Navigation>();
+  const [entity, setEntity] = useState<SearchEntity>('clubs');
   const [query, setQuery] = useState('');
   const normalizedQuery = normalizeSearchText(query);
   const [debouncedQuery, setDebouncedQuery] = useState('');
@@ -47,6 +58,7 @@ export function SearchScreen() {
   const [league, setLeague] = useState<SearchLeagueFilter>(initialSearchFilters.league);
   const [sort, setSort] = useState<SearchSortOrder>(initialSearchFilters.sort);
   const cachedCatalogue = useAppSelector(selectCachedClubCatalogue);
+  const cachedConfiguredLeagues = useAppSelector(selectCachedConfiguredLeagues);
   const canSearchRemotely = normalizedQuery.length >= 2;
   const isDebouncing = canSearchRemotely && normalizedQuery !== normalizeSearchText(debouncedQuery);
   const queryArg = isDebouncing ? '' : debouncedQuery;
@@ -55,7 +67,15 @@ export function SearchScreen() {
     error,
     isFetching,
     refetch,
-  } = useSearchClubsQuery(queryArg, { skip: !canSearchRemotely || isDebouncing });
+  } = useSearchClubsQuery(queryArg, {
+    skip: entity !== 'clubs' || !canSearchRemotely || isDebouncing,
+  });
+  const {
+    currentData: directory,
+    error: directoryError,
+    isFetching: isDirectoryFetching,
+    refetch: refetchDirectory,
+  } = useGetLeagueDirectoryQuery(undefined, { skip: entity !== 'leagues' });
 
   useEffect(() => {
     const scheduler = createDebouncedSearch(setDebouncedQuery, 400);
@@ -69,6 +89,14 @@ export function SearchScreen() {
     [cachedCatalogue, debouncedQuery, normalizedQuery, remoteResults],
   );
   const countries = useMemo(() => availableCountries(candidates), [candidates]);
+  const leagueCatalogue = useMemo(
+    () => mergeLeagueCatalogues(directory ?? [], cachedConfiguredLeagues),
+    [cachedConfiguredLeagues, directory],
+  );
+  const leagueResults = useMemo(
+    () => searchLeagues(leagueCatalogue, query),
+    [leagueCatalogue, query],
+  );
   const results = useMemo(
     () => filterAndSortClubs(candidates, { country, league, sort }),
     [candidates, country, league, sort],
@@ -77,9 +105,17 @@ export function SearchScreen() {
     (clubId: string) => navigation.navigate('ClubDetails', { clubId }),
     [navigation],
   );
+  const openLeague = useCallback(
+    (leagueId: string) => navigation.navigate('LeagueDetails', { leagueId }),
+    [navigation],
+  );
   const renderItem = useCallback<ListRenderItem<ClubSummary>>(
     ({ item }) => <ClubCard club={item} onPress={openClub} />,
     [openClub],
+  );
+  const renderLeague = useCallback<ListRenderItem<LeagueSummary>>(
+    ({ item }) => <LeagueCard league={item} onPress={openLeague} />,
+    [openLeague],
   );
   const clearAllFilters = () => {
     const reset = resetSearchFilters();
@@ -94,18 +130,30 @@ export function SearchScreen() {
       <View style={styles.titleRow}>
         <Feather name="search" size={spacing.xl} color={colors.primary} />
         <Text accessibilityRole="header" style={styles.title}>
-          Search clubs
+          Search {entity}
         </Text>
+      </View>
+      <View style={styles.entityRow}>
+        <FilterChip
+          label="Clubs"
+          selected={entity === 'clubs'}
+          onPress={() => setEntity('clubs')}
+        />
+        <FilterChip
+          label="Leagues"
+          selected={entity === 'leagues'}
+          onPress={() => setEntity('leagues')}
+        />
       </View>
       <View style={styles.searchBox}>
         <Feather name="search" size={spacing.lg} color={colors.textMuted} />
         <TextInput
-          accessibilityLabel="Search clubs by name"
+          accessibilityLabel={`Search ${entity} by name`}
           autoCapitalize="words"
           autoCorrect={false}
           maxLength={60}
           onChangeText={setQuery}
-          placeholder="Enter a club name"
+          placeholder={`Enter a ${entity === 'clubs' ? 'club' : 'league'} name`}
           placeholderTextColor={colors.textMuted}
           returnKeyType="search"
           style={styles.input}
@@ -124,72 +172,90 @@ export function SearchScreen() {
         ) : null}
       </View>
       <Text style={styles.disclosure}>
-        TheSportsDB free name search returns one result per query. Results also include matching
-        clubs already cached from Home; this is not a complete worldwide catalogue.
+        {entity === 'clubs'
+          ? 'TheSportsDB free name search returns one result per query. Results also include matching clubs already cached from Home; this is not a complete worldwide catalogue.'
+          : 'League search covers five configured leagues plus up to ten entries from the provider free directory. Neither source is a complete league catalogue.'}
       </Text>
-      {isDebouncing ? <Text style={styles.inlineStatus}>Waiting to search…</Text> : null}
-      {!isDebouncing && canSearchRemotely && isFetching ? (
+      {entity === 'clubs' && isDebouncing ? (
+        <Text style={styles.inlineStatus}>Waiting to search…</Text>
+      ) : null}
+      {entity === 'clubs' && !isDebouncing && canSearchRemotely && isFetching ? (
         <LoadingIndicator label="Searching clubs…" />
       ) : null}
-      {error ? (
+      {entity === 'clubs' && error ? (
         <ErrorState
           message={sportsErrorMessage(error)}
           onRetry={isDebouncing || isFetching ? undefined : () => void refetch()}
         />
       ) : null}
-      <FilterHeading title="Country" />
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.chips}
-      >
-        <FilterChip
-          label="All Countries"
-          selected={country === null}
-          onPress={() => setCountry(null)}
+      {entity === 'leagues' && isDirectoryFetching ? (
+        <LoadingIndicator label="Loading available leagues…" />
+      ) : null}
+      {entity === 'leagues' && directoryError ? (
+        <ErrorState
+          message={sportsErrorMessage(directoryError)}
+          onRetry={isDirectoryFetching ? undefined : () => void refetchDirectory()}
         />
-        {countries.map((value) => (
-          <FilterChip
-            key={value}
-            label={value}
-            selected={country === value}
-            onPress={() => setCountry(value)}
-          />
-        ))}
-      </ScrollView>
-      <FilterHeading title="League" />
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.chips}
-      >
-        {searchLeagueOptions.map((option) => (
-          <FilterChip
-            key={option.value}
-            label={option.label}
-            selected={league === option.value}
-            onPress={() => setLeague(option.value)}
-          />
-        ))}
-      </ScrollView>
-      <View style={styles.sortRow}>
-        <Text style={styles.filterHeading}>Sort</Text>
-        <FilterChip
-          label="Name A–Z"
-          selected={sort === 'name-asc'}
-          onPress={() => setSort('name-asc')}
-        />
-        <FilterChip
-          label="Name Z–A"
-          selected={sort === 'name-desc'}
-          onPress={() => setSort('name-desc')}
-        />
-      </View>
+      ) : null}
+      {entity === 'clubs' ? (
+        <>
+          <FilterHeading title="Country" />
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.chips}
+          >
+            <FilterChip
+              label="All Countries"
+              selected={country === null}
+              onPress={() => setCountry(null)}
+            />
+            {countries.map((value) => (
+              <FilterChip
+                key={value}
+                label={value}
+                selected={country === value}
+                onPress={() => setCountry(value)}
+              />
+            ))}
+          </ScrollView>
+          <FilterHeading title="League" />
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.chips}
+          >
+            {searchLeagueOptions.map((option) => (
+              <FilterChip
+                key={option.value}
+                label={option.label}
+                selected={league === option.value}
+                onPress={() => setLeague(option.value)}
+              />
+            ))}
+          </ScrollView>
+          <View style={styles.sortRow}>
+            <Text style={styles.filterHeading}>Sort</Text>
+            <FilterChip
+              label="Name A–Z"
+              selected={sort === 'name-asc'}
+              onPress={() => setSort('name-asc')}
+            />
+            <FilterChip
+              label="Name Z–A"
+              selected={sort === 'name-desc'}
+              onPress={() => setSort('name-desc')}
+            />
+          </View>
+        </>
+      ) : null}
       <View style={styles.countRow}>
         <Text accessibilityLiveRegion="polite" style={styles.resultCount}>
-          {results.length} {results.length === 1 ? 'club' : 'clubs'} available
+          {entity === 'clubs'
+            ? `${results.length} ${results.length === 1 ? 'club' : 'clubs'} available`
+            : `${leagueResults.length} ${leagueResults.length === 1 ? 'league' : 'leagues'} available`}
         </Text>
-        {hasFilters ? (
+        {entity === 'clubs' && hasFilters ? (
           <Pressable
             accessibilityRole="button"
             onPress={clearAllFilters}
@@ -202,8 +268,8 @@ export function SearchScreen() {
     </View>
   );
 
-  const emptyComponent = useMemo(() => {
-    if (error || isFetching || isDebouncing) return null;
+  const clubEmptyComponent = useMemo(() => {
+    if (entity !== 'clubs' || error || isFetching || isDebouncing) return null;
     if (!normalizedQuery && !cachedCatalogue.length) {
       return (
         <EmptyState
@@ -236,6 +302,7 @@ export function SearchScreen() {
     );
   }, [
     cachedCatalogue.length,
+    entity,
     error,
     hasFilters,
     isDebouncing,
@@ -244,14 +311,44 @@ export function SearchScreen() {
     results.length,
   ]);
 
-  return (
+  const leagueEmptyComponent = useMemo(() => {
+    if (entity !== 'leagues' || isDirectoryFetching || leagueResults.length) return null;
+    return (
+      <EmptyState
+        title={query.trim() ? 'No leagues found' : 'No leagues available'}
+        description={
+          directoryError
+            ? 'The configured leagues did not match and the provider directory could not be loaded.'
+            : query.trim()
+              ? 'Try another league name.'
+              : 'No configured or provider-directory leagues are available.'
+        }
+      />
+    );
+  }, [directoryError, entity, isDirectoryFetching, leagueResults.length, query]);
+
+  return entity === 'clubs' ? (
     <ScreenContainer>
       <FlatList
         data={results}
         renderItem={renderItem}
         keyExtractor={(club) => club.id}
         ListHeaderComponent={header}
-        ListEmptyComponent={emptyComponent ?? undefined}
+        ListEmptyComponent={clubEmptyComponent ?? undefined}
+        ItemSeparatorComponent={Separator}
+        contentContainerStyle={styles.list}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+      />
+    </ScreenContainer>
+  ) : (
+    <ScreenContainer>
+      <FlatList
+        data={leagueResults}
+        renderItem={renderLeague}
+        keyExtractor={(item) => item.id}
+        ListHeaderComponent={header}
+        ListEmptyComponent={leagueEmptyComponent ?? undefined}
         ItemSeparatorComponent={Separator}
         contentContainerStyle={styles.list}
         keyboardShouldPersistTaps="handled"
@@ -298,6 +395,7 @@ function Separator() {
 const styles = StyleSheet.create({
   list: { flexGrow: 1, paddingBottom: spacing.lg },
   header: { gap: spacing.sm, paddingBottom: spacing.md },
+  entityRow: { flexDirection: 'row', gap: spacing.xs },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   title: { color: colors.text, fontSize: fontSizes.heading, fontWeight: fontWeights.bold },
   searchBox: {

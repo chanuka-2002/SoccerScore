@@ -1,4 +1,8 @@
-import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import type {
+  NativeStackNavigationProp,
+  NativeStackScreenProps,
+} from '@react-navigation/native-stack';
+import { useNavigation } from '@react-navigation/native';
 
 import { useState } from 'react';
 import { Feather } from '@expo/vector-icons';
@@ -15,14 +19,18 @@ import { colors, fontSizes, fontWeights, radii, spacing, touchTargets } from '..
 import type { RootStackParamList } from '../../../navigation/types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ClubDetails'>;
+type Navigation = NativeStackNavigationProp<RootStackParamList>;
 
 export function ClubDetailsScreen({ route }: Props) {
+  const navigation = useNavigation<Navigation>();
   const {
     currentData: club,
     error,
     isFetching,
     refetch,
   } = useGetClubDetailsQuery(route.params.clubId);
+  const leagueId = club?.league?.id;
+  const leagueLink = typeof leagueId === 'string' && /^\d+$/.test(leagueId) ? { leagueId } : null;
   const [linkError, setLinkError] = useState<string | null>(null);
   const openWebsite = async () => {
     const url = websiteUrl(club?.website);
@@ -52,7 +60,19 @@ export function ClubDetailsScreen({ route }: Props) {
                 {club.name}
               </Text>
               <Text style={styles.body}>{club.country ?? 'Country unavailable'}</Text>
-              <Text style={styles.body}>{club.league?.name ?? 'League unavailable'}</Text>
+              {leagueLink ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`View ${club.league?.name ?? 'league'} details`}
+                  onPress={() => navigation.navigate('LeagueDetails', leagueLink)}
+                  style={styles.leagueLink}
+                >
+                  <Text style={styles.linkText}>{club.league?.name ?? 'View league details'}</Text>
+                  <Feather name="chevron-right" size={spacing.lg} color={colors.primary} />
+                </Pressable>
+              ) : (
+                <Text style={styles.body}>{club.league?.name ?? 'League unavailable'}</Text>
+              )}
               <Text style={styles.body}>Founded: {club.foundedYear ?? 'Unavailable'}</Text>
               <FavouriteToggle club={club} />
             </View>
@@ -127,5 +147,11 @@ const styles = StyleSheet.create({
     color: colors.textOnPrimary,
     fontSize: fontSizes.body,
     fontWeight: fontWeights.semibold,
+  },
+  leagueLink: {
+    minHeight: touchTargets.minimum,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
   },
 });
