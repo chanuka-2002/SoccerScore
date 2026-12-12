@@ -20,7 +20,7 @@ This tracker follows [docs/SoccerScore_Development_Blueprint.md](docs/SoccerScor
 | T02 | Application Foundation | P0 | Pass | Configured Redux store and typed hooks, empty RTK Query API scaffolds, React Navigation stacks/tabs and ID-only detail routes, theme tokens, shared UI states, provider root, environment config, ESLint/Prettier/Jest setup and package scripts. `npx.cmd tsc --noEmit`, `npx.cmd expo-doctor`, `npm.cmd run lint`, `npm.cmd run format:check`, `git diff --check`, and `npx.cmd expo export --platform android` passed. Manual Expo Go test (reported by developer): all five tabs, navigation buttons, detail routes, back navigation, authentication placeholders and icons work correctly. Authentication and football data fetching were not tested. | T01 | `npm.cmd audit --json` reports 22 moderate advisories (0 high/critical); no dependency changes were made. Expo CLI printed an Expo Router root-detection message despite `index.ts` remaining the package entry point and `expo-router` not being installed; generated bundle used `index.ts`. |
 | T03 | Authentication | P0 | Pass | Implemented DummyJSON login, profile, refresh and simulated registration RTK Query operations; allowlisted profile mapping; React Hook Form/Zod login and registration; auth state and typed selectors; SecureStore token storage, restore and serialized refresh; conditional protected navigation; Home greeting; Settings profile/logout; focused unit tests. Automated verification: typecheck passed; 5 Jest suites / 13 tests passed; Expo Doctor 20/20; Android bundle export passed; format check passed; diff check passed. Lint exited 0 with two warnings in the pre-existing generated `.github/modernize/.runtime/agent-hooks/guardModernizeDelegation.mjs`. Developer-reported manual Expo Go verification: 22/22 checks passed—login and validation 7/7; session management and protected navigation 5/5; simulated registration and validation 7/7; network and expired-session handling 3/3. Reported checks included valid/invalid login, personalized Home greeting, Settings profile, session restoration, logout confirmation, back-navigation protection, registration messaging and network recovery. | T02 | No T03 acceptance blockers reported. Token renewal specifically was not confirmed. Existing npm advisories and Expo Router root-detection observation remain unresolved. |
 | T04 | Home and club details | P0 | Pass | Implementation and live HTTP verification complete; 26/26 developer-reported Expo Go checks passed. Approved Expo 58.1.3 patch installed. Final typecheck, lint, 40 tests, full formatting, Expo Doctor 20/20, Android export and diff check passed. | T03 | No outstanding T04 acceptance blockers. Existing API limitations, lecturer pagination-approval uncertainty and non-blocking warnings remain documented. |
-| T05 | Assigned twist: infinite scroll | P0 | Pending | Strategy proposed: progressively fetch Premier League, La Liga, Bundesliga, Serie A, then Ligue 1 result sets on list-end; observed combined snapshot is 50 unique club IDs. No feature implemented or runtime behavior tested. | T04 | This is client-side progressive fetching, not native server-side pagination. Obtain lecturer/rubric approval before claiming the assignment pagination requirement is satisfied; each league result is capped at 10 and is incomplete. |
+| T05 | Assigned twist: infinite scroll | P0 | Pass | Implemented progressive league fetching, filtering, refresh, retry, deduplication and concurrency/stale-response protection. Typecheck, ESLint (two existing warnings), 59 tests, full formatting, Expo Doctor 20/20, Android export and diff check passed. Developer-reported manual Expo Go verification: 35/35 passed; category breakdown below. | T04 | No remaining implementation/verification blockers. Lecturer/rubric interpretation remains unapproved; this is not native server-side pagination or complete league coverage. |
 | T06 | Favourites | P0 | Pending | Not implemented or tested. | T03, T04 | Persistence, hydration and account isolation not implemented. |
 | T07 | Search and filters | P1 | Pending | Not implemented or tested. | T04, T05 | Verify provider search capabilities and data scope. |
 | T08 | League discovery and details | P1 | Pending | Not implemented or tested. | T01, T04 | Implement with verified endpoints; disclose free-tier limit of five table rows and one fixture per schedule request. |
@@ -33,7 +33,7 @@ This tracker follows [docs/SoccerScore_Development_Blueprint.md](docs/SoccerScor
 
 ## API verification notes
 
-T01 verification and the proposed API strategy are recorded in [docs/API_VERIFICATION.md](docs/API_VERIFICATION.md). Five actual TheSportsDB v1 league requests returned 10 records each; their 50 `idTeam` values were unique across all pairwise comparisons. Progressive fetching between those league datasets is the proposal, not native pagination and not an implemented feature. TheSportsDB free-tier limits prevent complete league clubs, squads, standings and schedules; `page=2` did not paginate. Lecturer/rubric approval remains outstanding. API-Football and football-data.org were documentation-reviewed only, not live-tested. DummyJSON profile mapping must allowlist only necessary fields and exclude raw passwords and sensitive unnecessary fields.
+T01 verification and the proposed API strategy are recorded in [docs/API_VERIFICATION.md](docs/API_VERIFICATION.md). Five actual TheSportsDB v1 league requests returned 10 records each; their 50 `idTeam` values were unique across all pairwise comparisons. Progressive fetching between those league datasets is implemented in T05 with developer-reported manual verification completed; it is not native server-side pagination. TheSportsDB free-tier limits prevent complete league clubs, squads, standings and schedules; `page=2` did not paginate. Lecturer/rubric approval remains outstanding. API-Football and football-data.org were documentation-reviewed only, not live-tested. DummyJSON profile mapping must allowlist only necessary fields and exclude raw passwords and sensitive unnecessary fields.
 
 ## Verification log
 
@@ -67,7 +67,7 @@ T01 verification and the proposed API strategy are recorded in [docs/API_VERIFIC
 - TheSportsDB free tier cannot provide native infinite-scroll pagination or complete club/squad/standings/schedule datasets. Proposed progressive league loading must be approved by the lecturer/rubric owner; otherwise obtain approval for a paginated provider and key-protection/scope strategy.
 - Confirm exact submission cutoff and required artifacts against the official assignment brief; the blueprint says it was not included.
 - Final visual design remains open.
-- T02 foundation and manual Expo Go navigation smoke testing are complete (developer-reported). T03 implementation, automated checks and developer-reported manual Expo Go authentication verification are complete. Token renewal was not specifically confirmed. T04 football discovery/details code and developer-reported live API/device acceptance are complete; the approved Expo patch resolved the Expo Doctor gate. T05 and later feature work have not been started.
+- T02 foundation and manual Expo Go navigation smoke testing are complete (developer-reported). T03 implementation, automated checks and developer-reported manual Expo Go authentication verification are complete. Token renewal was not specifically confirmed. T04 football discovery/details code and developer-reported live API/device acceptance are complete; the approved Expo patch resolved the Expo Doctor gate. T05 progressive discovery implementation and developer-reported manual verification are complete; T06 and later feature work have not been started.
 - Existing npm audit findings remain unresolved pending developer review of SDK-compatible dependency remediation. No forced fix was run.
 - No application feature behavior, API endpoint, authentication flow, infinite scroll, or favourites implementation is claimed by T02.
 
@@ -177,3 +177,74 @@ The 26/26 developer-reported Expo Go checks above remain the manual acceptance e
 Non-blocking observations retained: 22 moderate npm advisories reported during install, existing Expo Router detection output, Node color notices, and two ESLint warnings. npm also warned that the @parcel/watcher install script lacks allowScripts approval; no additional script approval was granted. Installation and all required checks nevertheless completed successfully.
 
 This follow-up modified package.json, package-lock.json and this status record. No master-blueprint change, commit, push, new feature or T05 work occurred. Await developer instructions.
+## T05 — Progressive club discovery — 2026-12-12
+
+**Status: Pass.** Branch `feature/infinite-scroll`. T05 device acceptance is confirmed by the developer-reported 35/35 manual checks below; Codex did not perform those device tests. Baseline: 40 existing tests and T04 manual checks 26/26 retained; developer additionally reports post-upgrade smoke tests 6/6 (not performed by Codex).
+
+### Changed files
+
+- Created [progressiveDiscovery.ts](src/features/clubs/progressiveDiscovery.ts), [requestLeague.ts](src/features/clubs/requestLeague.ts), [useClubDiscovery.ts](src/features/clubs/useClubDiscovery.ts) and [DiscoveryFooter.tsx](src/components/DiscoveryFooter.tsx).
+- Created [controller tests](__tests__/clubs/progressiveDiscovery.test.ts) and [RTK Query adapter tests](__tests__/clubs/requestLeague.test.ts).
+- Modified [HomeScreen.tsx](src/features/home/screens/HomeScreen.tsx), [DiscoveryHeader.tsx](src/features/home/components/DiscoveryHeader.tsx), this tracker and [AI_USAGE.md](AI_USAGE.md).
+- No dependencies, authentication logic, club detail behavior, API endpoints, theme, navigation or master blueprint changed. Ten unrelated files had checkout CRLF line endings normalized for Prettier; `git diff --exit-code` over those files returned 0, confirming no tracked content changes.
+
+### Architecture and behavior
+
+- All Leagues is the default: request Premier League only, then La Liga, Bundesliga, Serie A and Ligue 1, one request at a time as the user scrolls. The existing RTK Query endpoint receives only the verified league query, never a page/cursor parameter. No upfront fetch of all leagues or artificial delays.
+- A typed, screen-local controller is observed through `useSyncExternalStore`. It tracks selection, accumulated club references, loaded league query identifiers, next index, initial/more/refresh phase, failed league/error, last-added count and exhaustion. It holds an ordered projection of immutable RTK Query result objects, not copied objects or another persisted Redux remote-data slice. RTK Query retains responsibility for server cache, mapping, transport, deduped requests and existing 429 cooldown.
+- Each successful response advances the league index once; failures never advance it. Club IDs are deduplicated in first-seen order; earlier objects remain stable. Empty/overlapping responses advance once without automatic follow-up requests, while malformed envelopes/records continue through the T04 mapper and error handling.
+- FlatList uses `onEndReachedThreshold={0.4}` and stable club-ID keys. Loading is permitted after a deliberate forward scroll of at least the existing small-spacing threshold, at most once per gesture. A synchronous phase guard blocks repeated events before React renders. No chained layout-triggered requests. A Load next league button is an explicit accessible fallback for short/empty lists. Appending does not remount the list. Featured cards are the first two loaded real records, so appending does not reorder or replace existing featured content.
+- Footer shows loaded count, loading-more indicator, inline retry error, no-additional-results message or end of available coverage. Existing clubs remain visible after later-request failure. Retry targets the same failed league; no automatic retry loop.
+- Refresh aborts the previous owned request, increments a generation, clears accumulated progress/errors, resets to the first league of the active selection and forces a new request. A failed refresh retry stays forced. The adapter waits for any older same-key RTK request to settle before starting the forced request, preventing accidental reuse of a pre-refresh pending response. Old generation successes and errors cannot change the new feed even if cancellation is ignored by transport.
+- Individual selectors request only their league and never append other leagues. Their refresh forces only that league. Returning to All Leagues deliberately restarts at Premier League, reusing successful RTK Query cache where available; earlier combined progress is not restored. This is consistent and prevents mixing selection generations.
+- Unmount cancels owned work and invalidates results. Changing authenticated user identity creates a new controller. Existing logout cache reset/protected navigation remain unchanged.
+
+### Actual verification
+
+| Command/check | Result |
+|---|---|
+| `npm.cmd run typecheck` | Pass |
+| `npm.cmd run lint` | Exit 0; two existing generated-hook unused-variable warnings, no new warnings |
+| `npm.cmd test -- --runInBand` | Pass; 8 suites / 59 tests: all 40 existing tests plus 16 controller tests and 3 real RTK Query adapter/cache tests |
+| `npm.cmd run format:check` | Pass after normalizing working-tree CRLF/LF differences in 10 otherwise unchanged files; no unrelated tracked content changes |
+| `npx.cmd expo-doctor` | Pass; 20/20 |
+| `npx.cmd expo export --platform android` | Pass; bundled index.ts (1,091 modules), exported to ignored dist |
+| `git diff --check` | Pass; only Git line-ending notices |
+
+Tests cover initial league, ordered append, overlap/deduplication, repeated-end and in-flight protection, initial/later failure, exact-league retry, refresh reset, forced refresh retry, stale success/error protection, individual selection/refresh, restart policy, exhaustion, empty/malformed responses, disposal, real cache reuse and forced requests waiting for older requests. HTTP is mocked only in tests. An initial test teardown timer error was corrected with test-owned fake-timer cleanup; final Jest exited successfully. No fresh T05 live HTTP or device verification is claimed by these tests or export.
+
+Existing non-blocking npm advisories, Expo Router root-detection output, Node color notices and the two ESLint warnings remain documented. No dependency upgrade, audit fix, commit or push was performed. `.env` remains ignored and was not modified.
+
+### Limitations and assignment interpretation
+
+This implements progressive API fetching triggered by scrolling across a finite set of league queries, **not native server-side pagination**. The observed 10-club-per-league cap, previously documented 30 requests/minute free limit and incomplete coverage still apply. Runtime neither assumes ten records per response nor guarantees fifty combined records. Successful cached results can appear without a visible spinner; no delay is added to simulate loading. Lecturer/rubric approval of this interpretation remains outstanding; full assignment compliance is not claimed.
+
+### Manual Expo Go checklist (developer reports completion)
+
+1. Cold-start/reload the app, log in and open Home. Confirm All Leagues is selected, greeting remains correct, only Premier League is requested initially and no other league loads while the screen is untouched. Use network inspection if available; cached responses do not necessarily make fresh HTTP calls.
+2. Scroll toward the bottom: confirm La Liga, Bundesliga, Serie A and Ligue 1 load in order, one at a time, without losing existing clubs or scroll position. Check the loading-more footer on an uncached/slow response and accurate unique loaded count. Repeat end gestures quickly and confirm no duplicates or duplicate concurrent requests.
+3. After the final successful league, confirm the end message and no more requests on continued scrolling. Do not assume an exact count of fifty if provider data changes.
+4. Pull to refresh after several leagues and again after exhaustion. Verify the refresh indicator, reset to Premier League, fresh request and ability to progressively load again without duplicates.
+5. Refresh or switch to an individual league while another request is pending. Verify late results/errors do not contaminate the new selection. Select each individual league, scroll to its end and confirm no other leagues append; refresh must request only that league. Returning to All Leagues must restart its sequence consistently.
+6. With an uncached next league, disable networking after the initial page. Confirm existing clubs remain visible and the footer shows retry. Reconnect and retry: it must target the failed league and append once. Also check initial-load failure/retry. Cached next leagues may still succeed offline; use a cold cache to test transport failure.
+7. For genuine empty/overlapping datasets, confirm no automatic request loop; use the explicit Load next league fallback when the screen cannot scroll. Unit tests cover these cases without injecting mock production data. Do not flood the provider to force 429; quota/device behavior is not claimed unless safely observed.
+8. Verify featured cards, ID-only club details, website/back navigation, tabs, narrow-screen/large-text layouts, accessible footer controls, logout, protected navigation and session restoration. Log out during an in-flight request and confirm a subsequent login starts a fresh feed.
+
+**T05 implementation and verification complete.** Lecturer acceptance of the pagination interpretation remains outstanding; T05 Pass does not claim full assignment compliance. Stop here; do not start T06 automatically.
+### T05 final manual verification — developer-reported, 2026-12-12
+
+The developer reports all 35 Expo Go checks passed. Codex did not perform these device tests.
+
+| Category | Result |
+|---|---|
+| Initial loading | 4/4 PASS |
+| Infinite scrolling | 10/10 PASS |
+| Pull-to-refresh | 5/5 PASS |
+| League filtering | 6/6 PASS |
+| Error handling and retry | 5/5 PASS |
+| Regression testing | 5/5 PASS |
+| **Total** | **35/35 PASS** |
+
+Existing automated results are retained, not rerun in this documentation-only update: typecheck PASS; ESLint PASS with two existing warnings; Jest 59/59 PASS; full-project formatting PASS; Expo Doctor 20/20 PASS; Android export PASS; Git diff check PASS.
+
+T05 is marked **Pass** based on completed implementation, recorded automated verification and developer-reported manual acceptance. TheSportsDB limitations remain: progressive fetching across league requests is not native server-side pagination, league coverage is incomplete, the observed club-list cap and documented rate limit still apply, and lecturer approval of the assignment interpretation remains uncertain. No application logic, dependencies or master blueprint changed in this finalization. No commit, push or T06 work was performed.

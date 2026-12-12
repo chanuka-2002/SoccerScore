@@ -1,4 +1,4 @@
-﻿# AI Usage Record
+# AI Usage Record
 
 ## Purpose and ownership
 
@@ -43,3 +43,11 @@ Codex implemented TheSportsDB league-club and club-detail RTK Query operations, 
 Codex ran typecheck, lint, Jest, formatting checks, Expo Doctor, Android export and diff checks. Final typecheck, 40 tests (including 13 existing auth tests), lint and Android export passed; full formatting flags 23 unchanged files and Expo Doctor reports an installed Expo patch mismatch. T04-only formatting passed. See [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) for evidence and limitations. Live API/device verification remains pending public API configuration and developer testing; no device results are claimed.
 
 During verification, Codex's initial optional-field schema rejected missing values; a new test detected this and Codex corrected the schema. Typecheck also detected missing explicit Jest imports and a nullable FlatList empty-component value, which Codex corrected. These are actual AI self-corrections, not developer-reported corrections. No new developer correction has been reported. The student remains responsible for reviewing the implementation and performing the pending Expo Go acceptance checks.
+
+## T05 assistance — 2026-12-12
+
+Codex implemented a typed progressive-discovery controller, RTK Query requester/hook, All Leagues selection, scroll/load-more gating, footer states, stable ID deduplication, forced refresh, same-league retry and stale-response protection. RTK Query remains the remote-cache owner; no new dependency, production mock data or later feature was introduced.
+
+Codex authored 19 tests against the real controller and RTK Query adapter/cache (mock HTTP only in tests). Final verification: typecheck, lint, 59 tests, full formatting, Expo Doctor 20/20, Android export and diff check passed. See [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md). Working-tree line endings were normalized in ten otherwise unchanged files; no unrelated tracked content changes resulted.
+
+Actual self-corrections: the initial hook parameter incorrectly used a numeric user ID, caught by TypeScript and corrected to the existing string model. The initial adapter test left a timer alive after teardown; test-owned fake timers/cleanup corrected the nonzero Jest exit. These were Codex corrections, not developer-reported fixes. No T05 device checks were performed by Codex. Developer manual verification and lecturer approval of non-native pagination remain pending; the student must review and explain the implementation.
