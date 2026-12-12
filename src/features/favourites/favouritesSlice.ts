@@ -156,6 +156,11 @@ export const selectClubFavourite = (state: RootState, clubId: string) =>
   state.favourites.activeUserId === state.auth.user.id &&
   state.favourites.hydrationStatus === 'ready' &&
   state.favourites.items.some((item) => item.kind === 'club' && item.entityId === clubId);
+export const selectPlayerFavourite = (state: RootState, playerId: string) =>
+  state.auth.user !== null &&
+  state.favourites.activeUserId === state.auth.user.id &&
+  state.favourites.hydrationStatus === 'ready' &&
+  state.favourites.items.some((item) => item.kind === 'player' && item.entityId === playerId);
 export const selectFavouriteCount = (state: RootState) => selectUserFavourites(state).length;
 
 export default favouritesSlice.reducer;

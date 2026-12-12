@@ -11,12 +11,17 @@ import { ScreenContainer } from '../../../components/ScreenContainer';
 import { ErrorState } from '../../../components/ErrorState';
 import { EmptyState } from '../../../components/EmptyState';
 import { LoadingIndicator } from '../../../components/LoadingIndicator';
-import { useGetClubDetailsQuery, sportsErrorMessage } from '../../../services/sportsApi';
+import {
+  useGetClubDetailsQuery,
+  useGetPlayersByClubQuery,
+  sportsErrorMessage,
+} from '../../../services/sportsApi';
 import { ClubBadge } from '../components/ClubBadge';
 import { websiteUrl } from '../../../utils/websiteUrl';
 import { FavouriteToggle } from '../../favourites/components/FavouriteToggle';
 import { colors, fontSizes, fontWeights, radii, spacing, touchTargets } from '../../../theme';
 import type { RootStackParamList } from '../../../navigation/types';
+import { PlayerCard } from '../../players/components/PlayerCard';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ClubDetails'>;
 type Navigation = NativeStackNavigationProp<RootStackParamList>;
@@ -30,6 +35,12 @@ export function ClubDetailsScreen({ route }: Props) {
     refetch,
   } = useGetClubDetailsQuery(route.params.clubId);
   const leagueId = club?.league?.id;
+  const {
+    currentData: squad,
+    error: squadError,
+    isFetching: isSquadFetching,
+    refetch: refetchSquad,
+  } = useGetPlayersByClubQuery(route.params.clubId);
   const leagueLink = typeof leagueId === 'string' && /^\d+$/.test(leagueId) ? { leagueId } : null;
   const [linkError, setLinkError] = useState<string | null>(null);
   const openWebsite = async () => {
@@ -82,6 +93,39 @@ export function ClubDetailsScreen({ route }: Props) {
             />
             <Section title="Stadium" text={club.stadium ?? 'Stadium information unavailable.'} />
             <Section title="Location" text={club.location ?? 'Location unavailable.'} />
+            <View style={styles.squad}>
+              <Text accessibilityRole="header" style={styles.heading}>
+                Available players
+              </Text>
+              {isSquadFetching ? (
+                <LoadingIndicator label="Loading available squad records…" />
+              ) : null}
+              {squadError ? (
+                <ErrorState
+                  message={sportsErrorMessage(squadError)}
+                  onRetry={isSquadFetching ? undefined : () => void refetchSquad()}
+                />
+              ) : null}
+              {!isSquadFetching && !squadError && squad?.length === 0 ? (
+                <EmptyState
+                  title="Squad unavailable"
+                  description="No player records were returned for this club."
+                />
+              ) : null}
+              {!isSquadFetching && !squadError
+                ? squad?.map((player) => (
+                    <PlayerCard
+                      key={player.id}
+                      player={player}
+                      onPress={(playerId) => navigation.navigate('PlayerDetails', { playerId })}
+                    />
+                  ))
+                : null}
+              <Text style={styles.source}>
+                The free provider response may include only a partial squad; coaching staff records
+                are excluded when identified.
+              </Text>
+            </View>
             {club.website ? (
               <Pressable
                 accessibilityRole="link"
@@ -132,6 +176,7 @@ const styles = StyleSheet.create({
   heading: { color: colors.text, fontSize: fontSizes.title, fontWeight: fontWeights.semibold },
   body: { color: colors.text, fontSize: fontSizes.body, lineHeight: fontSizes.body + spacing.xs },
   source: { color: colors.textMuted, fontSize: fontSizes.caption },
+  squad: { gap: spacing.sm },
   section: { gap: spacing.sm },
   link: {
     flexDirection: 'row',

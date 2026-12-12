@@ -6,7 +6,11 @@ import reducer, {
   toggleFavourite,
   type FavouritesState,
 } from '../../src/features/favourites/favouritesSlice';
-import { toClubFavourite, type ClubFavourite } from '../../src/features/favourites/types';
+import {
+  toClubFavourite,
+  toPlayerFavourite,
+  type ClubFavourite,
+} from '../../src/features/favourites/types';
 
 jest.mock('@react-native-async-storage/async-storage', () => ({
   __esModule: true,
@@ -59,6 +63,23 @@ describe('favourites state and domain model', () => {
     expect(added.items.map((item) => item.id)).toEqual(['club:1']);
     const duplicate = reducer(added, toggleFavourite({ userId: 'user-a', favourite: favourite() }));
     expect(duplicate.items).toEqual([]);
+  });
+  it('adds and removes player favourites with a collision-safe composite ID', () => {
+    const sameNumberClub = favourite('77');
+    const player = toPlayerFavourite({
+      id: '77',
+      name: 'Player 77',
+      imageUrl: null,
+      position: 'Forward',
+    });
+    const clubAdded = reducer(
+      readyState(),
+      toggleFavourite({ userId: 'user-a', favourite: sameNumberClub }),
+    );
+    const mixed = reducer(clubAdded, toggleFavourite({ userId: 'user-a', favourite: player }));
+    expect(mixed.items.map((item) => item.id)).toEqual(['player:77', 'club:77']);
+    const removed = reducer(mixed, toggleFavourite({ userId: 'user-a', favourite: player }));
+    expect(removed.items.map((item) => item.id)).toEqual(['club:77']);
   });
   it('supports explicit removal and increments persistence revision', () => {
     const initial = { ...readyState(), items: [favourite()] };

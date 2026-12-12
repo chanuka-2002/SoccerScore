@@ -1,7 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import type { NavigationProp } from '@react-navigation/native';
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import {
   FlatList,
   Image,
@@ -30,7 +30,7 @@ import {
   selectFavouritePersistenceStatus,
   selectFavouriteRevision,
 } from '../favouritesSlice';
-import type { FavouriteEntity } from '../types';
+import { filterFavourites, type FavouriteEntity, type FavouriteFilter } from '../types';
 
 type Navigation = NavigationProp<RootStackParamList>;
 
@@ -44,7 +44,11 @@ export function FavouritesScreen() {
   const error = useAppSelector(selectFavouriteError);
   const allItems = useAppSelector(selectFavouriteItems);
   const revision = useAppSelector(selectFavouriteRevision);
-  const items = activeUserId === user?.id ? allItems.filter((item) => item.kind === 'club') : [];
+  const [filter, setFilter] = useState<FavouriteFilter>('all');
+  const items = useMemo(
+    () => (activeUserId === user?.id ? filterFavourites(allItems, filter) : []),
+    [activeUserId, allItems, filter, user?.id],
+  );
 
   const retrySave = () => {
     if (!user || activeUserId !== user.id) return;
@@ -60,14 +64,20 @@ export function FavouritesScreen() {
       <View style={styles.card}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`View ${item.name} club details`}
-          onPress={() => navigation.navigate('ClubDetails', { clubId: item.entityId })}
+          accessibilityLabel={`View ${item.name} ${item.kind} details`}
+          onPress={() =>
+            item.kind === 'club'
+              ? navigation.navigate('ClubDetails', { clubId: item.entityId })
+              : navigation.navigate('PlayerDetails', { playerId: item.entityId })
+          }
           style={({ pressed }) => [styles.content, pressed && styles.pressed]}
         >
           <FavouriteBadge uri={item.imageUrl} />
           <View style={styles.copy}>
             <Text style={styles.name}>{item.name}</Text>
-            <Text style={styles.subtitle}>{item.subtitle ?? 'Club'}</Text>
+            <Text style={styles.subtitle}>
+              {item.subtitle ?? (item.kind === 'club' ? 'Club' : 'Player')}
+            </Text>
           </View>
           <Feather name="chevron-right" size={spacing.lg} color={colors.primary} />
         </Pressable>
@@ -114,6 +124,23 @@ export function FavouritesScreen() {
             <Text accessibilityRole="header" style={styles.title}>
               Favourites
             </Text>
+            <View style={styles.filters}>
+              <FilterChip
+                label="All"
+                selected={filter === 'all'}
+                onPress={() => setFilter('all')}
+              />
+              <FilterChip
+                label="Clubs"
+                selected={filter === 'club'}
+                onPress={() => setFilter('club')}
+              />
+              <FilterChip
+                label="Players"
+                selected={filter === 'player'}
+                onPress={() => setFilter('player')}
+              />
+            </View>
             {persistence === 'saving' ? <Text style={styles.status}>Saving changes…</Text> : null}
             {persistence === 'saved' ? (
               <Text style={styles.status}>Saved on this device</Text>
@@ -128,7 +155,11 @@ export function FavouritesScreen() {
             <Feather name="heart" size={36} color={colors.primary} />
             <EmptyState
               title="No favourites yet"
-              description="Save clubs to find them here, even when offline."
+              description={
+                filter === 'all'
+                  ? 'Save clubs and players to find them here, even when offline.'
+                  : `Save ${filter === 'club' ? 'clubs' : 'players'} to find them here, even when offline.`
+              }
             />
             <Pressable
               accessibilityRole="button"
@@ -162,9 +193,41 @@ function FavouriteBadge({ uri }: { uri: string | null }) {
   );
 }
 
+function FilterChip({
+  label,
+  selected,
+  onPress,
+}: {
+  label: string;
+  selected: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      style={[styles.filterChip, selected && styles.filterChipSelected]}
+    >
+      <Text style={[styles.filterText, selected && styles.filterTextSelected]}>{label}</Text>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
   list: { paddingBottom: spacing.lg, flexGrow: 1 },
   header: { gap: spacing.xs, paddingBottom: spacing.md },
+  filters: { flexDirection: 'row', gap: spacing.xs },
+  filterChip: {
+    minHeight: touchTargets.minimum,
+    justifyContent: 'center',
+    paddingHorizontal: spacing.md,
+    borderRadius: radii.pill,
+    backgroundColor: colors.surfaceSubtle,
+  },
+  filterChipSelected: { backgroundColor: colors.primaryDark },
+  filterText: { color: colors.text, fontSize: fontSizes.caption, fontWeight: fontWeights.semibold },
+  filterTextSelected: { color: colors.textOnPrimary },
   title: { color: colors.text, fontSize: fontSizes.heading, fontWeight: fontWeights.bold },
   status: { color: colors.textMuted, fontSize: fontSizes.caption },
   card: {

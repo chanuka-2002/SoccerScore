@@ -22,6 +22,7 @@ import {
   sportsErrorMessage,
   useGetLeagueDirectoryQuery,
   useSearchClubsQuery,
+  useSearchPlayersQuery,
 } from '../../../services/sportsApi';
 import type { ClubSummary } from '../../../types/football';
 import { colors, fontSizes, fontWeights, radii, spacing, touchTargets } from '../../../theme';
@@ -43,8 +44,14 @@ import { mergeLeagueCatalogues, searchLeagues } from '../../leagues/leagueCatalo
 import { selectCachedConfiguredLeagues } from '../../leagues/cachedLeagueCatalogue';
 import { LeagueCard } from '../../leagues/components/LeagueCard';
 import type { LeagueSummary } from '../../leagues/types';
+import type { PlayerSummary } from '../../players/types';
+import { PlayerCard } from '../../players/components/PlayerCard';
+import {
+  mergePlayerResults,
+  selectCachedPlayerCatalogue,
+} from '../../players/cachedPlayerCatalogue';
 
-type SearchEntity = 'clubs' | 'leagues';
+type SearchEntity = 'clubs' | 'leagues' | 'players';
 
 type Navigation = NavigationProp<RootStackParamList>;
 
@@ -58,6 +65,7 @@ export function SearchScreen() {
   const [league, setLeague] = useState<SearchLeagueFilter>(initialSearchFilters.league);
   const [sort, setSort] = useState<SearchSortOrder>(initialSearchFilters.sort);
   const cachedCatalogue = useAppSelector(selectCachedClubCatalogue);
+  const cachedPlayers = useAppSelector(selectCachedPlayerCatalogue);
   const cachedConfiguredLeagues = useAppSelector(selectCachedConfiguredLeagues);
   const canSearchRemotely = normalizedQuery.length >= 2;
   const isDebouncing = canSearchRemotely && normalizedQuery !== normalizeSearchText(debouncedQuery);
@@ -76,6 +84,14 @@ export function SearchScreen() {
     isFetching: isDirectoryFetching,
     refetch: refetchDirectory,
   } = useGetLeagueDirectoryQuery(undefined, { skip: entity !== 'leagues' });
+  const {
+    currentData: remotePlayers,
+    error: playerError,
+    isFetching: isPlayerFetching,
+    refetch: refetchPlayers,
+  } = useSearchPlayersQuery(queryArg, {
+    skip: entity !== 'players' || !canSearchRemotely || isDebouncing,
+  });
 
   useEffect(() => {
     const scheduler = createDebouncedSearch(setDebouncedQuery, 400);
@@ -101,6 +117,10 @@ export function SearchScreen() {
     () => filterAndSortClubs(candidates, { country, league, sort }),
     [candidates, country, league, sort],
   );
+  const playerResults = useMemo(
+    () => mergePlayerResults(remotePlayers ?? [], cachedPlayers, normalizedQuery),
+    [cachedPlayers, normalizedQuery, remotePlayers],
+  );
   const openClub = useCallback(
     (clubId: string) => navigation.navigate('ClubDetails', { clubId }),
     [navigation],
@@ -116,6 +136,14 @@ export function SearchScreen() {
   const renderLeague = useCallback<ListRenderItem<LeagueSummary>>(
     ({ item }) => <LeagueCard league={item} onPress={openLeague} />,
     [openLeague],
+  );
+  const openPlayer = useCallback(
+    (playerId: string) => navigation.navigate('PlayerDetails', { playerId }),
+    [navigation],
+  );
+  const renderPlayer = useCallback<ListRenderItem<PlayerSummary>>(
+    ({ item }) => <PlayerCard player={item} onPress={openPlayer} />,
+    [openPlayer],
   );
   const clearAllFilters = () => {
     const reset = resetSearchFilters();
@@ -144,6 +172,11 @@ export function SearchScreen() {
           selected={entity === 'leagues'}
           onPress={() => setEntity('leagues')}
         />
+        <FilterChip
+          label="Players"
+          selected={entity === 'players'}
+          onPress={() => setEntity('players')}
+        />
       </View>
       <View style={styles.searchBox}>
         <Feather name="search" size={spacing.lg} color={colors.textMuted} />
@@ -153,7 +186,7 @@ export function SearchScreen() {
           autoCorrect={false}
           maxLength={60}
           onChangeText={setQuery}
-          placeholder={`Enter a ${entity === 'clubs' ? 'club' : 'league'} name`}
+          placeholder={`Enter a ${entity === 'clubs' ? 'club' : entity === 'players' ? 'player' : 'league'} name`}
           placeholderTextColor={colors.textMuted}
           returnKeyType="search"
           style={styles.input}
@@ -162,7 +195,7 @@ export function SearchScreen() {
         {query.length ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Clear club search"
+            accessibilityLabel="Clear current search"
             hitSlop={8}
             onPress={() => setQuery('')}
             style={styles.iconButton}
@@ -174,7 +207,9 @@ export function SearchScreen() {
       <Text style={styles.disclosure}>
         {entity === 'clubs'
           ? 'TheSportsDB free name search returns one result per query. Results also include matching clubs already cached from Home; this is not a complete worldwide catalogue.'
-          : 'League search covers five configured leagues plus up to ten entries from the provider free directory. Neither source is a complete league catalogue.'}
+          : entity === 'leagues'
+            ? 'League search covers five configured leagues plus up to ten entries from the provider free directory. Neither source is a complete league catalogue.'
+            : 'Player search uses the provider free name-search response plus matching players in squads already loaded from Club Details. It is not a complete player directory.'}
       </Text>
       {entity === 'clubs' && isDebouncing ? (
         <Text style={styles.inlineStatus}>Waiting to search…</Text>
@@ -195,6 +230,18 @@ export function SearchScreen() {
         <ErrorState
           message={sportsErrorMessage(directoryError)}
           onRetry={isDirectoryFetching ? undefined : () => void refetchDirectory()}
+        />
+      ) : null}
+      {entity === 'players' && isDebouncing ? (
+        <Text style={styles.inlineStatus}>Waiting to search…</Text>
+      ) : null}
+      {entity === 'players' && !isDebouncing && canSearchRemotely && isPlayerFetching ? (
+        <LoadingIndicator label="Searching players…" />
+      ) : null}
+      {entity === 'players' && playerError ? (
+        <ErrorState
+          message={sportsErrorMessage(playerError)}
+          onRetry={isDebouncing || isPlayerFetching ? undefined : () => void refetchPlayers()}
         />
       ) : null}
       {entity === 'clubs' ? (
@@ -253,7 +300,9 @@ export function SearchScreen() {
         <Text accessibilityLiveRegion="polite" style={styles.resultCount}>
           {entity === 'clubs'
             ? `${results.length} ${results.length === 1 ? 'club' : 'clubs'} available`
-            : `${leagueResults.length} ${leagueResults.length === 1 ? 'league' : 'leagues'} available`}
+            : entity === 'leagues'
+              ? `${leagueResults.length} ${leagueResults.length === 1 ? 'league' : 'leagues'} available`
+              : `${playerResults.length} ${playerResults.length === 1 ? 'player' : 'players'} available`}
         </Text>
         {entity === 'clubs' && hasFilters ? (
           <Pressable
@@ -326,6 +375,19 @@ export function SearchScreen() {
       />
     );
   }, [directoryError, entity, isDirectoryFetching, leagueResults.length, query]);
+  const playerEmptyComponent = useMemo(() => {
+    if (entity !== 'players' || playerError || isPlayerFetching || isDebouncing) return null;
+    return (
+      <EmptyState
+        title={normalizedQuery ? 'No players found' : 'Search for a player'}
+        description={
+          normalizedQuery
+            ? 'Try another player name or open a club squad to make more players available from cache.'
+            : 'Enter at least two characters to search, or open a club squad to search players already cached on this device.'
+        }
+      />
+    );
+  }, [entity, isDebouncing, isPlayerFetching, normalizedQuery, playerError]);
 
   return entity === 'clubs' ? (
     <ScreenContainer>
@@ -341,7 +403,7 @@ export function SearchScreen() {
         keyboardDismissMode="on-drag"
       />
     </ScreenContainer>
-  ) : (
+  ) : entity === 'leagues' ? (
     <ScreenContainer>
       <FlatList
         data={leagueResults}
@@ -349,6 +411,20 @@ export function SearchScreen() {
         keyExtractor={(item) => item.id}
         ListHeaderComponent={header}
         ListEmptyComponent={leagueEmptyComponent ?? undefined}
+        ItemSeparatorComponent={Separator}
+        contentContainerStyle={styles.list}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+      />
+    </ScreenContainer>
+  ) : (
+    <ScreenContainer>
+      <FlatList
+        data={playerResults}
+        renderItem={renderPlayer}
+        keyExtractor={(player) => player.id}
+        ListHeaderComponent={header}
+        ListEmptyComponent={playerEmptyComponent ?? undefined}
         ItemSeparatorComponent={Separator}
         contentContainerStyle={styles.list}
         keyboardShouldPersistTaps="handled"
