@@ -1,10 +1,215 @@
-import { PlaceholderScreen } from '../../../components/PlaceholderScreen';
+import { Feather } from '@expo/vector-icons';
+import { useNavigation } from '@react-navigation/native';
+import type { NavigationProp } from '@react-navigation/native';
+import { useCallback, useState } from 'react';
+import {
+  FlatList,
+  Image,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type ListRenderItem,
+} from 'react-native';
+
+import { useAppDispatch, useAppSelector } from '../../../app/hooks';
+import { EmptyState } from '../../../components/EmptyState';
+import { ErrorState } from '../../../components/ErrorState';
+import { LoadingIndicator } from '../../../components/LoadingIndicator';
+import { ScreenContainer } from '../../../components/ScreenContainer';
+import type { RootStackParamList } from '../../../navigation/types';
+import { colors, fontSizes, fontWeights, radii, spacing, touchTargets } from '../../../theme';
+import { selectAuthUser } from '../../auth/selectors';
+import {
+  hydrateFavourites,
+  persistFavourites,
+  removeFavourite,
+  selectFavouriteError,
+  selectFavouriteHydrationStatus,
+  selectFavouriteItems,
+  selectFavouritePersistenceStatus,
+  selectFavouriteRevision,
+} from '../favouritesSlice';
+import type { FavouriteEntity } from '../types';
+
+type Navigation = NavigationProp<RootStackParamList>;
 
 export function FavouritesScreen() {
+  const dispatch = useAppDispatch();
+  const navigation = useNavigation<Navigation>();
+  const user = useAppSelector(selectAuthUser);
+  const activeUserId = useAppSelector((state) => state.favourites.activeUserId);
+  const hydration = useAppSelector(selectFavouriteHydrationStatus);
+  const persistence = useAppSelector(selectFavouritePersistenceStatus);
+  const error = useAppSelector(selectFavouriteError);
+  const allItems = useAppSelector(selectFavouriteItems);
+  const revision = useAppSelector(selectFavouriteRevision);
+  const items = activeUserId === user?.id ? allItems.filter((item) => item.kind === 'club') : [];
+
+  const retrySave = () => {
+    if (!user || activeUserId !== user.id) return;
+    const state = {
+      userId: user.id,
+      revision,
+      items: allItems,
+    };
+    void dispatch(persistFavourites(state));
+  };
+  const renderItem = useCallback<ListRenderItem<FavouriteEntity>>(
+    ({ item }) => (
+      <View style={styles.card}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`View ${item.name} club details`}
+          onPress={() => navigation.navigate('ClubDetails', { clubId: item.entityId })}
+          style={({ pressed }) => [styles.content, pressed && styles.pressed]}
+        >
+          <FavouriteBadge uri={item.imageUrl} />
+          <View style={styles.copy}>
+            <Text style={styles.name}>{item.name}</Text>
+            <Text style={styles.subtitle}>{item.subtitle ?? 'Club'}</Text>
+          </View>
+          <Feather name="chevron-right" size={spacing.lg} color={colors.primary} />
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Remove ${item.name} from favourites`}
+          hitSlop={8}
+          onPress={() =>
+            user && dispatch(removeFavourite({ userId: user.id, favouriteId: item.id }))
+          }
+          style={styles.remove}
+        >
+          <Feather name="heart" size={22} color={colors.error} />
+        </Pressable>
+      </View>
+    ),
+    [dispatch, navigation, user],
+  );
+
+  if (hydration === 'idle' || hydration === 'loading') {
+    return <LoadingIndicator label="Loading saved favourites…" />;
+  }
+  if (hydration === 'error') {
+    return (
+      <ScreenContainer>
+        <ErrorState
+          message={error ?? 'Saved favourites could not be loaded.'}
+          onRetry={() => user && void dispatch(hydrateFavourites(user.id))}
+        />
+      </ScreenContainer>
+    );
+  }
+
   return (
-    <PlaceholderScreen
-      title="Favourites"
-      description="Favourite selection and persistence are not implemented yet."
-    />
+    <ScreenContainer>
+      <FlatList
+        data={items}
+        renderItem={renderItem}
+        keyExtractor={(item) => item.id}
+        contentContainerStyle={styles.list}
+        ItemSeparatorComponent={() => <View style={styles.separator} />}
+        ListHeaderComponent={
+          <View style={styles.header}>
+            <Text accessibilityRole="header" style={styles.title}>
+              Favourites
+            </Text>
+            {persistence === 'saving' ? <Text style={styles.status}>Saving changes…</Text> : null}
+            {persistence === 'saved' ? (
+              <Text style={styles.status}>Saved on this device</Text>
+            ) : null}
+            {persistence === 'error' ? (
+              <ErrorState message={error ?? 'Changes could not be saved.'} onRetry={retrySave} />
+            ) : null}
+          </View>
+        }
+        ListEmptyComponent={
+          <View style={styles.empty}>
+            <Feather name="heart" size={36} color={colors.primary} />
+            <EmptyState
+              title="No favourites yet"
+              description="Save clubs to find them here, even when offline."
+            />
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => navigation.navigate('MainTabs', { screen: 'Home' })}
+              style={styles.browse}
+            >
+              <Text style={styles.browseText}>Discover clubs</Text>
+            </Pressable>
+          </View>
+        }
+      />
+    </ScreenContainer>
   );
 }
+
+function FavouriteBadge({ uri }: { uri: string | null }) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <View style={styles.badge}>
+      {uri && !failed ? (
+        <Image
+          source={{ uri }}
+          onError={() => setFailed(true)}
+          resizeMode="contain"
+          style={styles.badgeImage}
+        />
+      ) : (
+        <Feather name="shield" size={spacing.xl} color={colors.primary} />
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  list: { paddingBottom: spacing.lg, flexGrow: 1 },
+  header: { gap: spacing.xs, paddingBottom: spacing.md },
+  title: { color: colors.text, fontSize: fontSizes.heading, fontWeight: fontWeights.bold },
+  status: { color: colors.textMuted, fontSize: fontSizes.caption },
+  card: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+    borderRadius: radii.medium,
+  },
+  content: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    padding: spacing.md,
+    minHeight: touchTargets.comfortable,
+  },
+  badge: {
+    width: spacing.xxl,
+    height: spacing.xxl,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  badgeImage: { width: '100%', height: '100%' },
+  copy: { flex: 1, gap: spacing.xxs },
+  name: { color: colors.text, fontSize: fontSizes.subtitle, fontWeight: fontWeights.semibold },
+  subtitle: { color: colors.textMuted, fontSize: fontSizes.bodySmall },
+  remove: {
+    minWidth: touchTargets.comfortable,
+    minHeight: touchTargets.comfortable,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  separator: { height: spacing.sm },
+  pressed: { opacity: 0.7 },
+  empty: { alignItems: 'center', paddingTop: spacing.xl },
+  browse: {
+    minHeight: touchTargets.comfortable,
+    justifyContent: 'center',
+    paddingHorizontal: spacing.lg,
+    borderRadius: radii.medium,
+    backgroundColor: colors.primary,
+  },
+  browseText: {
+    color: colors.textOnPrimary,
+    fontSize: fontSizes.body,
+    fontWeight: fontWeights.semibold,
+  },
+});

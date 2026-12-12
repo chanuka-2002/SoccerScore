@@ -12,6 +12,7 @@ import {
   touchTargets,
 } from '../../../theme';
 import { ClubBadge } from './ClubBadge';
+import { FavouriteToggle } from '../../favourites/components/FavouriteToggle';
 
 export interface ClubCardProps {
   club: ClubSummary;
@@ -36,7 +37,7 @@ export const ClubCard = memo(function ClubCard({ club, onPress, accessory }: Clu
         </View>
         <Feather name="chevron-right" size={spacing.lg} color={colors.primary} />
       </Pressable>
-      {accessory}
+      {accessory ?? <FavouriteToggle club={club} />}
     </View>
   );
 });

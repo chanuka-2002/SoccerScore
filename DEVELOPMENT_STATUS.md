@@ -21,7 +21,7 @@ This tracker follows [docs/SoccerScore_Development_Blueprint.md](docs/SoccerScor
 | T03 | Authentication | P0 | Pass | Implemented DummyJSON login, profile, refresh and simulated registration RTK Query operations; allowlisted profile mapping; React Hook Form/Zod login and registration; auth state and typed selectors; SecureStore token storage, restore and serialized refresh; conditional protected navigation; Home greeting; Settings profile/logout; focused unit tests. Automated verification: typecheck passed; 5 Jest suites / 13 tests passed; Expo Doctor 20/20; Android bundle export passed; format check passed; diff check passed. Lint exited 0 with two warnings in the pre-existing generated `.github/modernize/.runtime/agent-hooks/guardModernizeDelegation.mjs`. Developer-reported manual Expo Go verification: 22/22 checks passed—login and validation 7/7; session management and protected navigation 5/5; simulated registration and validation 7/7; network and expired-session handling 3/3. Reported checks included valid/invalid login, personalized Home greeting, Settings profile, session restoration, logout confirmation, back-navigation protection, registration messaging and network recovery. | T02 | No T03 acceptance blockers reported. Token renewal specifically was not confirmed. Existing npm advisories and Expo Router root-detection observation remain unresolved. |
 | T04 | Home and club details | P0 | Pass | Implementation and live HTTP verification complete; 26/26 developer-reported Expo Go checks passed. Approved Expo 58.1.3 patch installed. Final typecheck, lint, 40 tests, full formatting, Expo Doctor 20/20, Android export and diff check passed. | T03 | No outstanding T04 acceptance blockers. Existing API limitations, lecturer pagination-approval uncertainty and non-blocking warnings remain documented. |
 | T05 | Assigned twist: infinite scroll | P0 | Pass | Implemented progressive league fetching, filtering, refresh, retry, deduplication and concurrency/stale-response protection. Typecheck, ESLint (two existing warnings), 59 tests, full formatting, Expo Doctor 20/20, Android export and diff check passed. Developer-reported manual Expo Go verification: 35/35 passed; category breakdown below. | T04 | No remaining implementation/verification blockers. Lecturer/rubric interpretation remains unapproved; this is not native server-side pagination or complete league coverage. |
-| T06 | Favourites | P0 | Pending | Not implemented or tested. | T03, T04 | Persistence, hydration and account isolation not implemented. |
+| T06 | Favourites | P0 | Pass | Core acceptance criteria passed; 8/8 essential developer-reported Expo Go checks passed. Retained automated results: TypeScript PASS, ESLint PASS with two existing warnings, Jest 76/76, full-project formatting PASS, Expo Doctor 20/20, Android export PASS and diff check PASS. | T03, T04 | Extended manual scenarios listed in the T06 record remain unverified; they do not negate the completed core acceptance criteria. |
 | T07 | Search and filters | P1 | Pending | Not implemented or tested. | T04, T05 | Verify provider search capabilities and data scope. |
 | T08 | League discovery and details | P1 | Pending | Not implemented or tested. | T01, T04 | Implement with verified endpoints; disclose free-tier limit of five table rows and one fixture per schedule request. |
 | T09 | Player details and squads | P1 | Pending | Not implemented or tested. | T01, T06, T07 | Implement with verified endpoints; free squad response is capped at 10 and includes staff records. |
@@ -67,7 +67,7 @@ T01 verification and the proposed API strategy are recorded in [docs/API_VERIFIC
 - TheSportsDB free tier cannot provide native infinite-scroll pagination or complete club/squad/standings/schedule datasets. Proposed progressive league loading must be approved by the lecturer/rubric owner; otherwise obtain approval for a paginated provider and key-protection/scope strategy.
 - Confirm exact submission cutoff and required artifacts against the official assignment brief; the blueprint says it was not included.
 - Final visual design remains open.
-- T02 foundation and manual Expo Go navigation smoke testing are complete (developer-reported). T03 implementation, automated checks and developer-reported manual Expo Go authentication verification are complete. Token renewal was not specifically confirmed. T04 football discovery/details code and developer-reported live API/device acceptance are complete; the approved Expo patch resolved the Expo Doctor gate. T05 progressive discovery implementation and developer-reported manual verification are complete; T06 and later feature work have not been started.
+- T02 foundation and manual Expo Go navigation smoke testing are complete (developer-reported). T03 implementation, automated checks and developer-reported manual Expo Go authentication verification are complete. Token renewal was not specifically confirmed. T04 football discovery/details code and developer-reported live API/device acceptance are complete; the approved Expo patch resolved the Expo Doctor gate. T05 progressive discovery implementation and developer-reported manual verification are complete. T06 implementation is recorded below; developer-reported manual verification is pending.
 - Existing npm audit findings remain unresolved pending developer review of SDK-compatible dependency remediation. No forced fix was run.
 - No application feature behavior, API endpoint, authentication flow, infinite scroll, or favourites implementation is claimed by T02.
 
@@ -248,3 +248,66 @@ The developer reports all 35 Expo Go checks passed. Codex did not perform these 
 Existing automated results are retained, not rerun in this documentation-only update: typecheck PASS; ESLint PASS with two existing warnings; Jest 59/59 PASS; full-project formatting PASS; Expo Doctor 20/20 PASS; Android export PASS; Git diff check PASS.
 
 T05 is marked **Pass** based on completed implementation, recorded automated verification and developer-reported manual acceptance. TheSportsDB limitations remain: progressive fetching across league requests is not native server-side pagination, league coverage is incomplete, the observed club-list cap and documented rate limit still apply, and lecturer approval of the assignment interpretation remains uncertain. No application logic, dependencies or master blueprint changed in this finalization. No commit, push or T06 work was performed.
+
+## T06 — Persistent favourites — 2026-12-12
+
+**Status: Pass.** Core implementation and automated verification are complete. The developer reports all eight essential manual Expo Go acceptance checks passed. This is developer-reported evidence; Codex did not perform device testing. The 41 extended manual scenarios were not reported as completed and are not claimed here.
+
+### Implemented
+
+- Added a typed extensible favourite entity with composite `club:<providerId>` IDs, a compact allowlisted summary (name, image URL, league subtitle and date added), and a future-compatible player discriminator. Only clubs are currently actionable.
+- Added a Redux Toolkit favourites slice with account-scoped hydration status, persistence status, deduplicating toggle/removal, account checks, status/count/club selectors, retryable hydration/persistence errors and revision-aware stale-result protection.
+- Added versioned AsyncStorage records under `soccerscore:favourites:v1:user:{encodedUserId}`. Persisted data is runtime-validated, deduplicated and projected onto the allowlisted schema. Per-user writes are serialized; superseded queued snapshots are skipped. No API payloads, tokens or passwords are stored.
+- Hydration starts for the authenticated account after session initialization/login. Favourite changes are blocked until hydration succeeds. Successful logout clears in-memory state only; it deliberately does not delete the user's saved favourites. Failed logout retains the session/state.
+- Added accessible, separate heart controls to discovery/featured ClubCards and valid Club Details, plus a persisted local summary list, remove controls, empty state/navigation, loading and retry states. Favourite list entries open Club Details using only the provider ID.
+- Added 17 focused Jest tests for profile allowlisting, validation/corruption, account isolation, stale hydration, deduplication, toggles/removal, failed storage, retry-safe state and latest queued writes. Test mocks are confined to Jest.
+
+### Changed files
+
+- Added `src/features/favourites/types.ts`, `src/features/favourites/favouritesSlice.ts`, `src/features/favourites/storage/favouritesStorage.ts`, `src/features/favourites/components/FavouriteToggle.tsx`, `src/features/favourites/screens/FavouritesScreen.tsx`, `__tests__/favourites/favouritesSlice.test.ts` and `__tests__/favourites/favouritesStorage.test.ts`.
+- Updated `src/app/store.ts`, `src/navigation/RootNavigator.tsx`, `src/features/clubs/components/ClubCard.tsx`, `src/features/clubs/screens/ClubDetailsScreen.tsx`, and the existing RTK Query adapter test to supply its test-only AsyncStorage mock.
+- Updated this tracker and `AI_USAGE.md`. No dependency or blueprint changes were made.
+
+### Verification run by Codex
+
+| Check | Result |
+|---|---|
+| `npm.cmd run typecheck` | Pass |
+| `npm.cmd run lint` | Pass with two existing warnings in `.github/modernize/.runtime/agent-hooks/guardModernizeDelegation.mjs`; no new T06 lint warnings |
+| `npm.cmd test -- --runInBand` | Pass — 10 suites, 76 tests |
+| `npm.cmd run format:check` | Pass after normalizing the seven identified T05 files to LF. |
+| `npx.cmd expo-doctor` | Pass — 20/20 |
+| `npx.cmd expo export --platform android` | Pass — Android bundle exported. Existing output notes Expo Router root detection (`src/app`) although the project uses React Navigation; no code/config change was made. |
+| `git diff --check` | Pass; Git emitted only line-ending normalization notices. |
+
+### Essential manual acceptance — developer-reported
+
+| Check | Result |
+|---|---|
+| Add and remove favourites from Home | PASS |
+| Add and remove favourites from Club Details | PASS |
+| Saved clubs appear in the Favourites tab | PASS |
+| Favourite state synchronizes across screens | PASS |
+| Favourites remain after a full app restart | PASS |
+| Favourites remain after logout and login | PASS |
+| Different accounts have separate favourites | PASS |
+| T05 infinite scrolling still works | PASS |
+| **Total essential checks** | **8/8 PASS** |
+
+The developer reported these results; Codex did not perform device testing. The report covers the eight essential checks only and does not claim that all 41 extended manual scenarios were performed.
+
+### Extended manual scenarios still unverified
+
+- Empty-state Home navigation and removal from the Favourites list itself.
+- Corrupt/malformed persisted data behavior on-device.
+- Storage read/write failure states and their retry flows.
+- Offline rendering and club-badge fallback behavior.
+- Rapid repeated heart presses, ordering and duplicate prevention under device interaction.
+- Switching accounts while hydration is in flight, including stale-result and logout-failure races.
+- Explicitly checking that a heart press never triggers the parent card's club navigation.
+
+### Formatting failure investigation and resolution
+
+The seven flagged files were `src/components/DiscoveryFooter.tsx`, `src/features/clubs/progressiveDiscovery.ts`, `src/features/clubs/requestLeague.ts`, `src/features/clubs/useClubDiscovery.ts`, `src/features/home/components/DiscoveryHeader.tsx`, `src/features/home/screens/HomeScreen.tsx` and `__tests__/clubs/progressiveDiscovery.test.ts`. `git ls-files --eol` showed `i/lf w/crlf` for all seven before correction; Git has `core.autocrlf=true`, while the repository index stores LF. Prettier's default LF output differed only in line endings: after formatting, `git diff --ignore-all-space --exit-code` reported no content differences and the normalized blob hashes matched the index. No JSX, TypeScript, tests or application logic were changed in these files. Prettier normalized the worktree endings to LF, after which the complete project format check passed.
+
+No live football API behavior changed. The previously documented TheSportsDB limitations remain unchanged. No T07 work, dependency installation, commit or push occurred.
