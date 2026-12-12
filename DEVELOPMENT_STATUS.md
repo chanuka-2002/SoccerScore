@@ -25,7 +25,7 @@ This tracker follows [docs/SoccerScore_Development_Blueprint.md](docs/SoccerScor
 | T07 | Search and filters | P1 | Pass | Implemented verified club name search, debounce, cache-aware local fallback, filters, sorting, favourites and ID-based details navigation. Technical verification: typecheck PASS; lint PASS with two existing warnings; Jest 12 suites / 95 tests PASS; full formatting PASS; Expo Doctor 20/20 PASS; Android export PASS; `git diff --check` PASS. Developer-reported manual acceptance: 15/15 essential checks passed, zero failures, zero unverified essential checks. | T04, T05 | No outstanding essential T07 verification. Provider coverage/rate-limit uncertainty remains; see below. |
 | T08 | League discovery and details | P1 | Pass | Implemented curated league browsing/search, ID-based details, participating clubs, provider-backed seasons and standings. Technical checks: TypeScript PASS, ESLint PASS with two existing warnings, Jest 111/111, formatting PASS, Expo Doctor 20/20, Android export PASS, diff check PASS. Developer-reported manual acceptance: 20/20 essential checks passed, zero reported failures and zero outstanding essential checks. | T01, T04 | No outstanding essential verification. Free directory, club, season and standings coverage remain limited as documented below. |
 | T09 | Player details and squads | P1 | Pass | Implemented verified player/squad RTK Query endpoints, normalized models, squad section, player search/detail, player favourites and All/Clubs/Players filtering. Live probes are recorded in [docs/API_VERIFICATION.md](docs/API_VERIFICATION.md). Automated verification: TypeScript PASS; ESLint PASS with two existing warnings; Jest 17 suites / 125 tests PASS; full formatting PASS; Expo Doctor 20/20 PASS; Android export PASS; `git diff --check` PASS. Developer-reported manual acceptance: 25/25 essential checks passed, zero reported failures and zero outstanding essential checks. Codex did not perform physical-device testing. | T01, T06, T07 | No outstanding essential T09 verification. Free squad/search coverage and other provider limitations remain documented; role classification has a non-blocking T12/T13 follow-up below. |
-| T10 | Matches and results | P1 | Pending | Not implemented or tested. | T01, T04, T08 | Implement with verified event responses; document timestamp/time-zone semantics and one-item free schedule limit. |
+| T10 | Matches and results | P1 | Pass | Implemented event models/mappers, RTK Query endpoints, Matches tab, Home previews, club/league event sections and ID-only match details. Technical verification passed; developer-reported manual acceptance: 30/30 essential checks passed, zero failures, zero outstanding essential checks. | T01, T04, T08 | Essential T10 acceptance is complete. Complete schedule/result coverage, timezone semantics and shared rate-limit uncertainty remain documented provider limitations. |
 | T11 | Settings and About | P1 | Pending | Not implemented or tested. | T03 | Not implemented. |
 | T12 | UI and resilience | P0 usability; P2 polish | Pending | Not implemented or tested. | T04; cross-feature | No implemented screens/states to verify. |
 | T13 | Quality gates | P0 | Pending | No feature tests/lint/device QA recorded. | T03–T12 | Jest/RNTL suite and QA matrix are not implemented/run. |
@@ -457,3 +457,59 @@ The developer reports all **25/25 essential Expo Go checks passed**, with **zero
 - TheSportsDB's free squad response was capped at 10 for each of two sampled clubs and is not guaranteed complete; player search observations do not establish comprehensive coverage. The provider includes staff records, and the implementation excludes records explicitly marked `Coaching`. **Follow-up for T12/T13:** review the provider's role/status taxonomy against additional live squad samples; other staff categories have not been characterized and must not be assumed filtered.
 - The documented shared free-key limit is 30 requests/minute, but it remains provider-enforced and uncertain; T09 did not deliberately probe or exhaust the quota. Existing T05 progressive fetching is still not native server pagination and lecturer approval remains pending. T07 club search remains one remote result plus cached clubs. T08 remains limited by ten league-directory entries, ten club rows per league, five standing rows, and five season identifiers. The Expo Router root-detection notice remains despite React Navigation being used.
 - No dependency or master blueprint changes, commit, push or T10 work occurred. T09 essential manual acceptance is complete; provider limitations and the non-blocking T12/T13 role-classification follow-up remain.
+
+## T10 — Matches and results — 2026-12-12
+
+**Status: Pass.** Implementation, technical verification and developer-reported essential manual acceptance are complete. The 30 checks below were reported by the developer; Codex did not perform physical-device testing.
+
+### Implementation
+
+- Added strict provider-event-to-domain mapping with validation for event/team/league IDs, dates, times, HTTPS-only badges, explicit statuses and nullable scores. Numeric zero is preserved. Invalid records are rejected and duplicate event IDs retain their first-seen order.
+- Added RTK Query operations for club upcoming/recent events, league upcoming/results and independent event details. All use the existing configured base query, cache and shared 429 cooldown; no page parameters or custom fetch layer were added.
+- Added the Matches tab with Upcoming/Results modes, the five configured league filters, refresh, provider-limited/empty/error states and date ordering (upcoming ascending, results descending).
+- Added Home upcoming/recent previews for only the selected league, or Premier League while Home is in All Leagues mode. View All routes into Matches with mode/league parameters.
+- Added deferred event sections on Club Details and League Details; those event requests begin only when the relevant section is selected. Match Details independently queries by event ID and links to club/league detail only when provider IDs validate.
+- Provider time is shown as returned and labelled with timezone unspecified. The app does not infer Finished from dates or display an event score unless provider status explicitly maps to Finished and both score values are valid. Upcoming/scheduled events show VS rather than 0-0. No live-score service or complete event coverage is claimed.
+
+### Verification performed by Codex
+
+| Command | Result |
+|---|---|
+| `npm.cmd run typecheck` | PASS |
+| `npm.cmd run lint` | Exit 0; two existing warnings remain in `.github/modernize/.runtime/agent-hooks/guardModernizeDelegation.mjs`; no T10 lint errors |
+| `npm.cmd test -- --runInBand` | PASS — 19 suites, 135 tests (125 existing + 10 T10 tests) |
+| `npm.cmd run format:check` | PASS — full configured source/test check |
+| `npx.cmd expo-doctor` | PASS — 20/20 checks |
+| `npx.cmd expo export --platform android` | PASS — Android bundle exported from `index.ts` (1,118 modules); existing Expo Router root-detection and Node color environment notices remain |
+| `git diff --check` | PASS — exit 0; Git emitted its existing LF-to-CRLF working-copy normalization notices |
+
+The first format check identified 27 flagged source/test files. `git ls-files --eol` showed the Windows checkout had CRLF working copies where the index stored LF, as well as formatting differences in new T10 files. Prettier was applied to that exact flagged set; formatting-only differences outside T10 were reviewed and no unrelated functional changes were found. The full format check then passed. Initial lint/type checks also found minor T10-only issues (route-param state synchronization, list empty-state typing and literal league-ID inference); these were corrected before final verification. No dependency installation or upgrade was performed.
+
+### Live API verification and limitations
+
+Actual HTTP probes on 2026-12-12 returned HTTP 200 for `eventsnext.php?id=133604`, `eventslast.php?id=133604`, `eventsnextleague.php?id=4328`, `eventspastleague.php?id=4328`, and `lookupevent.php` with an ID obtained from an actual returned event. Each sampled response contained one record. Upcoming scores were null. A separately sampled past-league event returned string scores including zero and explicit `strStatus=1H`; the app treats this as provider status, but does not claim live-score coverage. Detailed response fields and date/time evidence are in [docs/API_VERIFICATION.md](./API_VERIFICATION.md).
+
+The documented free endpoint limit is one event per request for these team/league next/previous routes. The shared 30-requests/minute free-key limit remains documented but was not independently measured or deliberately exhausted. Actual event availability and fixture/results coverage are incomplete. Provider local and non-local date/time fields matched in the one inspected event but do not establish a general timezone contract; timestamp conversion is intentionally not performed. Existing T05 progressive-fetching lecturer approval uncertainty, T07 search coverage, T08 partial league/standings coverage, T09 squad/player-search coverage and the Expo Router notice remain outstanding observations.
+
+### Developer-reported manual acceptance
+
+The developer reports **30/30 essential Expo Go checks passed**, with **zero reported failures** and **zero outstanding essential manual checks**. Codex did not perform physical-device testing. Scenarios outside this essential checklist are not claimed as manually verified.
+
+| Area | Developer-reported result |
+|---|---:|
+| Matches tab — opening, Upcoming/Results, five leagues, selected league preservation, no fabricated upcoming scores, date/time/status display, refresh | 8/8 PASS |
+| Match Details — correct ID navigation, teams/badges/scores/status/venue/league/date, club and league navigation, back navigation | 7/7 PASS |
+| Home integration — upcoming/results previews, View All mode/league, selected or labelled default league, infinite-scroll regression | 5/5 PASS |
+| Club and League Details — club upcoming/recent, league fixtures/results, match details navigation | 5/5 PASS |
+| Error handling/regression — network retry, missing-data fallback, searches, persistent favourites, authentication/session restoration | 5/5 PASS |
+| **Total essential checks** | **30/30 PASS** |
+
+### Status mapping review
+
+Codex reviewed the existing mapping without changing application logic. `normalizeMatchStatus` maps explicit `1H` to `in_progress`, not `finished`. `MatchCard` renders a numeric score only when the mapped status is `finished` and both scores are non-null; otherwise it renders `VS`. Therefore, an event carrying explicit `1H` cannot be presented as completed or display a final score through this card. The mapper preserves a valid zero score and keeps missing scores null. No additional T13 status-mapping follow-up is needed based on this code review; this is not a new manual test claim.
+
+### Git review and retained limitations
+
+The content diff is scoped to T10 implementation/tests/documentation. Git status also reports several previously tracked T09-area files as modified after the formatting pass, but their index/worktree object hashes match and they are not present in `git diff --name-only`; no unrelated functional changes were found. `.env` is ignored, no staged changes or private credentials were found, and no commit or push was made.
+
+Preserved limitations: the five sampled match endpoints each returned one event; upcoming scores were null; one past-league response contained string-valued scores and `1H`; provider timezone semantics and complete fixture/result coverage remain unspecified/incomplete; the shared rate limit remains uncertain and was not deliberately exhausted; SoccerScore does not provide real-time live score tracking. Earlier T05 lecturer-approval uncertainty, T07 club search coverage, T08 league/standings coverage, T09 player/squad coverage and the T12/T13 squad staff-role classification follow-up remain. Existing two ESLint warnings and Expo Router root-detection/Node color-environment notices also remain documented. Scenarios outside the 30 essential manual checks are not claimed as tested.

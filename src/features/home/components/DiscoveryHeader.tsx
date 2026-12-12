@@ -8,6 +8,11 @@ import { colors, fontSizes, fontWeights, radii, spacing, touchTargets } from '..
 import { useAppSelector } from '../../../app/hooks';
 import { selectCachedConfiguredLeagues } from '../../leagues/cachedLeagueCatalogue';
 import { LeagueCard } from '../../leagues/components/LeagueCard';
+import { useGetLeagueMatchesQuery, sportsErrorMessage } from '../../../services/sportsApi';
+import { MatchCard } from '../../matches/components/MatchCard';
+import { ErrorState } from '../../../components/ErrorState';
+import { LoadingIndicator } from '../../../components/LoadingIndicator';
+import type { MatchMode } from '../../matches/types';
 
 type Props = {
   firstName: string;
@@ -16,6 +21,8 @@ type Props = {
   featured: ClubSummary[];
   onClubPress: (id: string) => void;
   onLeaguePress: (id: string) => void;
+  onMatchPress: (id: string) => void;
+  onViewMatches: (mode: MatchMode, leagueId: string) => void;
 };
 export function DiscoveryHeader({
   firstName,
@@ -24,8 +31,14 @@ export function DiscoveryHeader({
   featured,
   onClubPress,
   onLeaguePress,
+  onMatchPress,
+  onViewMatches,
 }: Props) {
   const leagues = useAppSelector(selectCachedConfiguredLeagues);
+  const currentLeague =
+    discoveryLeagues.find((league) => league.query === selected) ?? discoveryLeagues[0];
+  const upcoming = useGetLeagueMatchesQuery({ leagueId: currentLeague.id, mode: 'upcoming' });
+  const results = useGetLeagueMatchesQuery({ leagueId: currentLeague.id, mode: 'results' });
   return (
     <View style={styles.sections}>
       <View style={styles.hero}>
@@ -42,6 +55,30 @@ export function DiscoveryHeader({
           <LeagueCard key={league.id} league={league} onPress={onLeaguePress} />
         ))}
       </View>
+      <MatchPreview
+        title="Upcoming"
+        mode="upcoming"
+        leagueId={currentLeague.id}
+        leagueName={currentLeague.name}
+        data={upcoming.currentData}
+        error={upcoming.error}
+        loading={upcoming.isFetching}
+        retry={upcoming.refetch}
+        onMatchPress={onMatchPress}
+        onViewMatches={onViewMatches}
+      />
+      <MatchPreview
+        title="Recent results"
+        mode="results"
+        leagueId={currentLeague.id}
+        leagueName={currentLeague.name}
+        data={results.currentData}
+        error={results.error}
+        loading={results.isFetching}
+        retry={results.refetch}
+        onMatchPress={onMatchPress}
+        onViewMatches={onViewMatches}
+      />
       <Text accessibilityRole="header" style={styles.heading}>
         Filter clubs by league
       </Text>
@@ -90,6 +127,58 @@ export function DiscoveryHeader({
     </View>
   );
 }
+
+function MatchPreview({
+  title,
+  mode,
+  leagueId,
+  leagueName,
+  data,
+  error,
+  loading,
+  retry,
+  onMatchPress,
+  onViewMatches,
+}: {
+  title: string;
+  mode: MatchMode;
+  leagueId: string;
+  leagueName: string;
+  data: import('../../matches/types').MatchSummary[] | undefined;
+  error: unknown;
+  loading: boolean;
+  retry: () => unknown;
+  onMatchPress: (id: string) => void;
+  onViewMatches: (mode: MatchMode, leagueId: string) => void;
+}) {
+  return (
+    <View style={styles.matchPreview}>
+      <View style={styles.matchHeading}>
+        <Text accessibilityRole="header" style={styles.heading}>
+          {title} · {leagueName}
+        </Text>
+        <Pressable accessibilityRole="button" onPress={() => onViewMatches(mode, leagueId)}>
+          <Text style={styles.viewAll}>View all</Text>
+        </Pressable>
+      </View>
+      {loading && !data ? <LoadingIndicator label={`Loading ${title.toLowerCase()}…`} /> : null}
+      {error ? (
+        <ErrorState
+          message={sportsErrorMessage(error)}
+          onRetry={loading ? undefined : () => void retry()}
+        />
+      ) : null}
+      {data?.map((match) => (
+        <MatchCard key={match.id} match={match} onPress={onMatchPress} />
+      ))}
+      {!loading && !error && data?.length === 0 ? (
+        <Text style={styles.note}>
+          No {title.toLowerCase()} are currently available from the provider.
+        </Text>
+      ) : null}
+    </View>
+  );
+}
 const styles = StyleSheet.create({
   sections: { gap: spacing.md, paddingBottom: spacing.md },
   leagueCards: { gap: spacing.xs },
@@ -108,6 +197,18 @@ const styles = StyleSheet.create({
   intro: { color: colors.textOnPrimary, fontSize: fontSizes.body },
   heading: { color: colors.text, fontSize: fontSizes.title, fontWeight: fontWeights.bold },
   note: { color: colors.textMuted, fontSize: fontSizes.bodySmall },
+  matchPreview: { gap: spacing.sm },
+  matchHeading: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  viewAll: {
+    color: colors.primary,
+    fontSize: fontSizes.bodySmall,
+    fontWeight: fontWeights.semibold,
+  },
   leagues: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   chip: {
     backgroundColor: colors.surfaceSubtle,

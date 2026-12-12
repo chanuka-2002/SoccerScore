@@ -29,20 +29,25 @@ import {
   useGetLeagueDetailsQuery,
   useGetLeagueSeasonsQuery,
   useGetLeagueStandingsQuery,
+  useGetLeagueMatchesQuery,
 } from '../../../services/sportsApi';
 import { colors, fontSizes, fontWeights, radii, spacing, touchTargets } from '../../../theme';
 import { websiteUrl } from '../../../utils/websiteUrl';
 import type { RootStackParamList } from '../../../navigation/types';
 import type { LeagueSeason } from '../types';
 import type { ClubSummary } from '../../../types/football';
+import { MatchCard } from '../../matches/components/MatchCard';
+import type { MatchMode } from '../../matches/types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'LeagueDetails'>;
 type Navigation = NativeStackNavigationProp<RootStackParamList>;
-type Section = 'about' | 'clubs' | 'standings';
+type Section = 'about' | 'clubs' | 'standings' | 'fixtures' | 'results';
 const sections: { key: Section; label: string }[] = [
   { key: 'about', label: 'About' },
   { key: 'clubs', label: 'Clubs' },
   { key: 'standings', label: 'Standings' },
+  { key: 'fixtures', label: 'Fixtures' },
+  { key: 'results', label: 'Results' },
 ];
 
 export function LeagueDetailsScreen({ route }: Props) {
@@ -101,6 +106,13 @@ export function LeagueDetailsScreen({ route }: Props) {
   } = useGetClubsByLeagueQuery(clubLeagueQuery, {
     skip: !isValidLeagueId || section !== 'clubs' || !clubLeagueQuery,
   });
+  const matchMode: MatchMode = section === 'results' ? 'results' : 'upcoming';
+  const leagueMatches = useGetLeagueMatchesQuery(
+    { leagueId, mode: matchMode },
+    {
+      skip: !isValidLeagueId || !league || (section !== 'fixtures' && section !== 'results'),
+    },
+  );
 
   const openWebsite = async () => {
     const url = websiteUrl(league?.website);
@@ -113,6 +125,7 @@ export function LeagueDetailsScreen({ route }: Props) {
     }
   };
   const openClub = (clubId: string) => navigation.navigate('ClubDetails', { clubId });
+  const openMatch = (matchId: string) => navigation.navigate('MatchDetails', { matchId });
   const renderClub: ListRenderItem<ClubSummary> = ({ item }) => (
     <ClubCard club={item} onPress={openClub} />
   );
@@ -143,7 +156,11 @@ export function LeagueDetailsScreen({ route }: Props) {
           description="No matching football league was returned by the provider."
         />
       ) : null}
-      <View style={styles.sectionTabs}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.sectionTabs}
+      >
         {sections.map((item) => (
           <Pressable
             accessibilityRole="button"
@@ -157,7 +174,7 @@ export function LeagueDetailsScreen({ route }: Props) {
             </Text>
           </Pressable>
         ))}
-      </View>
+      </ScrollView>
       {section === 'about' && league ? (
         <>
           <InfoSection
@@ -271,6 +288,37 @@ export function LeagueDetailsScreen({ route }: Props) {
           ) : null}
         </>
       ) : null}
+      {section === 'fixtures' || section === 'results' ? (
+        <View style={styles.eventList}>
+          <Text accessibilityRole="header" style={styles.heading}>
+            {section === 'fixtures' ? 'Upcoming fixtures' : 'Recent results'}
+          </Text>
+          <Text style={styles.disclosure}>
+            The free provider returns at most one event per league request. Event coverage may be
+            incomplete.
+          </Text>
+          {leagueMatches.isFetching && !leagueMatches.currentData ? (
+            <LoadingIndicator label="Loading league events…" />
+          ) : null}
+          {leagueMatches.error ? (
+            <ErrorState
+              message={sportsErrorMessage(leagueMatches.error)}
+              onRetry={leagueMatches.isFetching ? undefined : () => void leagueMatches.refetch()}
+            />
+          ) : null}
+          {leagueMatches.currentData?.map((match) => (
+            <MatchCard key={match.id} match={match} onPress={openMatch} />
+          ))}
+          {!leagueMatches.isFetching &&
+          !leagueMatches.error &&
+          !leagueMatches.currentData?.length ? (
+            <EmptyState
+              title="No event available"
+              description="No usable event was returned for this league selection."
+            />
+          ) : null}
+        </View>
+      ) : null}
     </View>
   );
 
@@ -333,6 +381,7 @@ const styles = StyleSheet.create({
   body: { color: colors.text, fontSize: fontSizes.body, lineHeight: fontSizes.body + spacing.xs },
   section: { gap: spacing.sm },
   sectionTabs: { flexDirection: 'row', gap: spacing.xs },
+  eventList: { gap: spacing.sm },
   sectionTab: {
     flex: 1,
     minHeight: touchTargets.minimum,

@@ -16,6 +16,7 @@ import type { ClubSummary } from '../../../types/football';
 import { spacing } from '../../../theme';
 import { selectAuthUser } from '../../auth/selectors';
 import type { RootStackParamList } from '../../../navigation/types';
+import type { MatchMode } from '../../matches/types';
 
 type Navigation = NativeStackNavigationProp<RootStackParamList>;
 
@@ -32,6 +33,16 @@ export function HomeScreen() {
   );
   const openLeague = useCallback(
     (leagueId: string) => navigation.navigate('LeagueDetails', { leagueId }),
+    [navigation],
+  );
+  const openMatch = useCallback(
+    (matchId: string) => navigation.navigate('MatchDetails', { matchId }),
+    [navigation],
+  );
+  const openAllMatches = useCallback(
+    (mode: MatchMode, leagueId: string) => {
+      navigation.navigate('MainTabs', { screen: 'Matches', params: { mode, leagueId } });
+    },
     [navigation],
   );
   const renderItem = useCallback<ListRenderItem<ClubSummary>>(
@@ -78,6 +89,8 @@ export function HomeScreen() {
               featured={featured}
               onClubPress={openClub}
               onLeaguePress={openLeague}
+              onMatchPress={openMatch}
+              onViewMatches={openAllMatches}
             />
             {initialError ? (
               <ErrorState message={initialError} onRetry={() => void controller.retry()} />

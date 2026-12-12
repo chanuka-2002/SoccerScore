@@ -8,7 +8,7 @@ export type AuthStackParamList = {
 export type MainTabParamList = {
   Home: undefined;
   Search: undefined;
-  Matches: undefined;
+  Matches: { mode?: 'upcoming' | 'results'; leagueId?: string } | undefined;
   Favourites: undefined;
   Settings: undefined;
 };
