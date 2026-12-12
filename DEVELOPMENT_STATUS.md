@@ -24,7 +24,7 @@ This tracker follows [docs/SoccerScore_Development_Blueprint.md](docs/SoccerScor
 | T06 | Favourites | P0 | Pass | Core acceptance criteria passed; 8/8 essential developer-reported Expo Go checks passed. Retained automated results: TypeScript PASS, ESLint PASS with two existing warnings, Jest 76/76, full-project formatting PASS, Expo Doctor 20/20, Android export PASS and diff check PASS. | T03, T04 | Extended manual scenarios listed in the T06 record remain unverified; they do not negate the completed core acceptance criteria. |
 | T07 | Search and filters | P1 | Pass | Implemented verified club name search, debounce, cache-aware local fallback, filters, sorting, favourites and ID-based details navigation. Technical verification: typecheck PASS; lint PASS with two existing warnings; Jest 12 suites / 95 tests PASS; full formatting PASS; Expo Doctor 20/20 PASS; Android export PASS; `git diff --check` PASS. Developer-reported manual acceptance: 15/15 essential checks passed, zero failures, zero unverified essential checks. | T04, T05 | No outstanding essential T07 verification. Provider coverage/rate-limit uncertainty remains; see below. |
 | T08 | League discovery and details | P1 | Pass | Implemented curated league browsing/search, ID-based details, participating clubs, provider-backed seasons and standings. Technical checks: TypeScript PASS, ESLint PASS with two existing warnings, Jest 111/111, formatting PASS, Expo Doctor 20/20, Android export PASS, diff check PASS. Developer-reported manual acceptance: 20/20 essential checks passed, zero reported failures and zero outstanding essential checks. | T01, T04 | No outstanding essential verification. Free directory, club, season and standings coverage remain limited as documented below. |
-| T09 | Player details and squads | P1 | Pending | Not implemented or tested. | T01, T06, T07 | Implement with verified endpoints; free squad response is capped at 10 and includes staff records. |
+| T09 | Player details and squads | P1 | Pass | Implemented verified player/squad RTK Query endpoints, normalized models, squad section, player search/detail, player favourites and All/Clubs/Players filtering. Live probes are recorded in [docs/API_VERIFICATION.md](docs/API_VERIFICATION.md). Automated verification: TypeScript PASS; ESLint PASS with two existing warnings; Jest 17 suites / 125 tests PASS; full formatting PASS; Expo Doctor 20/20 PASS; Android export PASS; `git diff --check` PASS. Developer-reported manual acceptance: 25/25 essential checks passed, zero reported failures and zero outstanding essential checks. Codex did not perform physical-device testing. | T01, T06, T07 | No outstanding essential T09 verification. Free squad/search coverage and other provider limitations remain documented; role classification has a non-blocking T12/T13 follow-up below. |
 | T10 | Matches and results | P1 | Pending | Not implemented or tested. | T01, T04, T08 | Implement with verified event responses; document timestamp/time-zone semantics and one-item free schedule limit. |
 | T11 | Settings and About | P1 | Pending | Not implemented or tested. | T03 | Not implemented. |
 | T12 | UI and resilience | P0 usability; P2 polish | Pending | Not implemented or tested. | T04; cross-feature | No implemented screens/states to verify. |
@@ -409,3 +409,51 @@ The developer reports all 20 essential checks passed: zero reported failures and
 - Free league tables returned only five rows for each tested league and cannot be presented as complete tables. Free club lists returned ten records per league and may be incomplete.
 - The T05 interpretation remains progressive client-side fetching rather than native server pagination, and lecturer/rubric approval is still uncertain. T07 club search still has its one-result remote cap plus only cached club fallback.
 - No essential developer-reported device verification remains outstanding. No commit, push or T09 work occurred.
+
+## T09 — Player and squad features — 2026-12-12
+
+### Implementation
+
+- Extended the existing `sportsApi` through the configured TheSportsDB v1 base query with typed RTK Query operations for club squads, player-name search, and player-by-ID details. Search arguments normalize/case-fold for cache identity; endpoint parameters are encoded by `fetchBaseQuery`. RTK Query remains the sole remote cache and the existing shared 429 cooldown/error messaging is reused.
+- Added allowlisted player summary/details domain models and runtime mapping from provider records. Invalid IDs/names and malformed records are rejected, null/missing values remain unavailable, image URLs must be HTTPS, birth dates are validated, duplicates retain first provider order, and age is calculated with birthday-aware UTC calendar dates. Details include shirt number, height, weight, current club and English biography only where supplied.
+- Club Details fetches and reuses only the currently opened club's cached squad, shows loading/error/retry/empty states, labels the list “Available players”, excludes records with explicit `Coaching` status, and never nests another vertical FlatList. Player cards and avatars are reusable and provide image fallback, position/number/current-club summary, separate favourite toggle, and ID-only detail navigation.
+- Search now supports Clubs, Leagues and Players with Clubs still default. The existing 400 ms debounce is reused; player search waits for at least two normalized characters, uses `currentData` for the active argument, shows loading/error/empty states, and supplements the provider result only with name matches from squad query data already in RTK Query cache. It never fetches all club squads. Club-specific country/league/sort filters remain hidden outside Clubs mode.
+- Player Details independently requests by `playerId`, displays available name/photo/nationality/birth date/age/position/shirt number/club/height/weight/biography, and links to Club Details only for a valid provider club ID.
+- Added `player:<id>` records to the existing per-user, versioned favourites storage contract. Player snapshots contain only the ID/kind/name/image/position-and-club subtitle/date. Existing club records and key version remain unchanged; same numeric club/player IDs remain distinct. The Favourites screen now filters All/Clubs/Players and uses offline saved snapshots without detail requests. Existing hydration, serialized writes, account isolation and logout clearing behavior remain in the shared store.
+
+### Live API verification
+
+Actual sanitized HTTP observations, including two sampled squad IDs and exact/partial/lowercase/no-match searches, are recorded in [docs/API_VERIFICATION.md](docs/API_VERIFICATION.md). The public key and player names were not exposed. Both sampled squad requests returned 10 records; one contained a Coaching record. The no-match endpoint returned HTTP 200 with a JSON null collection. The small probe set saw no 429 and did not exhaust or independently measure the shared rate limit.
+
+### Verification run by Codex
+
+| Check | Result |
+|---|---|
+| `npm.cmd run typecheck` | Pass |
+| `npm.cmd run lint` | Exit 0; two pre-existing unused-variable warnings in `.github/modernize/.runtime/agent-hooks/guardModernizeDelegation.mjs`; no T09 warnings/errors |
+| `npm.cmd test -- --runInBand` | Pass — 17 suites, 125 tests (111 prior + 14 T09 tests) |
+| `npm.cmd run format:check` | Pass — all configured files formatted |
+| `npx.cmd expo-doctor` | Pass — 20/20 |
+| `npx.cmd expo export --platform android` | Pass — Android bundle exported from `index.ts` (1,116 modules); existing `src/app` Expo Router root-detection notice and Node color-environment notice remain |
+| `git diff --check` | Pass — exit 0; Git printed existing LF-to-CRLF working-copy normalization notices |
+
+The initial Prettier check flagged 27 source/test files. `git ls-files --eol` showed LF in the index and LF in the working tree for tracked files inspected (`core.autocrlf=true`); the issue was actual Prettier formatting differences, not LF/CRLF mismatch. The flagged files were formatted, and the full-project check then passed. No application behavior was changed as part of formatting.
+
+### Developer-reported manual acceptance
+
+The developer reports all **25/25 essential Expo Go checks passed**, with **zero reported failures** and **zero outstanding essential manual checks**. Codex did not perform physical-device testing. No scenarios outside this essential checklist are claimed as manually verified.
+
+| Area | Result |
+|---|---:|
+| Club squads — available list, player data/cards and image fallback | 4/4 PASS |
+| Player Details — identity, nationality/birth date/age, position/club, biography/additional info and club navigation | 5/5 PASS |
+| Player search — three search modes, full/partial/lowercase, no match, clear and state preservation | 6/6 PASS |
+| Player favourites — add/remove at all three entry points, synchronization, filters, existing clubs, persistence and account isolation | 8/8 PASS |
+| Integration/regression — network retry, Home scrolling, leagues, authentication and back navigation | 2/2 PASS |
+| **Total essential checks** | **25/25 PASS** |
+
+### Limitations and blockers
+
+- TheSportsDB's free squad response was capped at 10 for each of two sampled clubs and is not guaranteed complete; player search observations do not establish comprehensive coverage. The provider includes staff records, and the implementation excludes records explicitly marked `Coaching`. **Follow-up for T12/T13:** review the provider's role/status taxonomy against additional live squad samples; other staff categories have not been characterized and must not be assumed filtered.
+- The documented shared free-key limit is 30 requests/minute, but it remains provider-enforced and uncertain; T09 did not deliberately probe or exhaust the quota. Existing T05 progressive fetching is still not native server pagination and lecturer approval remains pending. T07 club search remains one remote result plus cached clubs. T08 remains limited by ten league-directory entries, ten club rows per league, five standing rows, and five season identifiers. The Expo Router root-detection notice remains despite React Navigation being used.
+- No dependency or master blueprint changes, commit, push or T10 work occurred. T09 essential manual acceptance is complete; provider limitations and the non-blocking T12/T13 role-classification follow-up remain.

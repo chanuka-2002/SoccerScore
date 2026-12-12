@@ -204,3 +204,24 @@ The Premier League sample included Arsenal at provider rank 1 with 14 played, 9 
 - League details are fetched independently by ID. Seasons and standings requests are deferred until the Standings section is selected; season is included in the RTK Query cache key. Standings preserve provider ranks and row order, reject malformed numeric rows, keep omitted statistics null, deduplicate teams by provider ID, and visibly state that only the provider's limited rows may be available.
 - No endpoint behavior beyond the listed probes is claimed. Existing T05 progressive club fetching remains client-side—not server pagination—and lecturer/rubric approval is still outstanding. T07 club search coverage remains limited to one free remote result plus already cached club records.
 
+## T09 — Player and squad endpoint verification — 2026-12-12
+
+Requests were issued by Codex using the locally configured TheSportsDB v1 public test key. The key, full URLs, and player names were not printed or recorded. The selected squad was queried with `lookup_all_players.php?id=133604`; search probes used a player name drawn from that actual squad response, plus a partial prefix, lowercase form, and a guaranteed no-match term.
+
+| Request | HTTP / actual observation |
+|---|---|
+| `lookup_all_players.php?id=133604` | 200; `player` array contained 10 records. The returned fields included `idPlayer`, `idTeam`, `strPlayer`, `strTeam`, `strSport`, `dateBorn`, `strNationality`, `strPosition`, `strStatus`, `strDescriptionEN`, `strThumb`, `strCutout` and other provider metadata. Nine observed records had `strStatus=Active`; one had `strStatus=Coaching` and position `Assistant Coach`. Squad mapping removes records explicitly marked Coaching and requires matching club ID. This is still a capped/partial response, not a complete roster. |
+| `lookup_all_players.php?id=133727` | 200; second sampled club response also contained 10 records; all 10 had `strStatus=Active` and none were marked Coaching in this sample. This does not establish a complete squad. |
+| `searchplayers.php?p=<exact name from returned squad>` | 200; one player record. |
+| `searchplayers.php?p=<partial prefix from returned squad name>` | 200; one player record. |
+| `searchplayers.php?p=<lowercase exact name>` | 200; one player record. |
+| `searchplayers.php?p=zzqvnotarealplayerzz` | 200; `player` was JSON `null` (mapped to a valid empty result), not an HTTP error. |
+| `lookupplayer.php?id=<ID from exact search result>` | 200; `players` array contained one matching record. Returned keys included identity/team IDs, name, nationality, date of birth, status, position, English biography, height, weight, cutout/thumb artwork, and optional social/profile fields. |
+| `lookupplayer.php?id=<ID from second sampled club squad>` | 200; one detail record. The record included date of birth, the shirt-number key, player image artwork and English biography (individual fields may still be null on other records). |
+
+These are a small live sample, not guarantees of search completeness or a response-size contract. The previously documented free `lookup_all_players.php` observation is 10 records and the free tier limit table reports a 10-record cap (premium tiers differ); actual squads can therefore be incomplete. The observed staff item demonstrates that the squad endpoint is not a players-only roster. Player search and detail can also omit nullable information. Application mapping allowlists only ID, name, nationality, birth date, position, current-club ID/name, status/role, HTTPS image, and (for details) English biography/height/weight; other profile/social data is discarded.
+
+The probe set returned no HTTP 429; this does not establish available quota or absence of shared rate limiting. The provider's previously documented shared free-key limit is 30 requests/minute, subject to provider-side enforcement and uncertainty; it was not deliberately exhausted or independently load-tested in T09. All requests use the existing RTK Query `sportsApi` base query and its 429 cooldown.
+
+Search verification here established exact, partial, lowercase and no-match behavior only for the tested responses. It does not resolve the existing T07 one-result/coverage limitations. Search in T09 supplements that provider result solely with matching player rows already present in RTK Query squad cache; it never fetches every club squad to build a catalogue.
+

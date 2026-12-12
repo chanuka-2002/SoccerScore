@@ -5,7 +5,7 @@ import {
   readFavourites,
   writeFavourites,
 } from '../../src/features/favourites/storage/favouritesStorage';
-import { toClubFavourite } from '../../src/features/favourites/types';
+import { toClubFavourite, toPlayerFavourite } from '../../src/features/favourites/types';
 
 jest.mock('@react-native-async-storage/async-storage', () => {
   const store = new Map<string, string>();
@@ -26,6 +26,11 @@ jest.mock('@react-native-async-storage/async-storage', () => {
 const club = (id: string) =>
   toClubFavourite(
     { id, name: `Club ${id}`, badgeUrl: null, league: null },
+    '2026-01-01T00:00:00.000Z',
+  );
+const player = (id: string) =>
+  toPlayerFavourite(
+    { id, name: `Player ${id}`, imageUrl: null, position: 'Forward' },
     '2026-01-01T00:00:00.000Z',
   );
 const mockGetItem = jest.mocked(AsyncStorage.getItem);
@@ -91,10 +96,28 @@ describe('versioned per-user favourites storage', () => {
     expect(await readFavourites('rapid')).toEqual([club('2')]);
   });
   it('does not expose one account collection to another account', async () => {
-    await writeFavourites('alice', [club('1')]);
+    await writeFavourites('alice', [club('1'), player('9')]);
     await writeFavourites('bob', [club('2')]);
-    expect(await readFavourites('alice')).toEqual([club('1')]);
+    expect(await readFavourites('alice')).toEqual([club('1'), player('9')]);
     expect(await readFavourites('bob')).toEqual([club('2')]);
+  });
+  it('reads legacy club-only versioned records and mixed player records without dropping either kind', async () => {
+    await AsyncStorage.setItem(
+      favouritesStorageKey('legacy'),
+      JSON.stringify({ version: 1, items: [club('5')] }),
+    );
+    expect(await readFavourites('legacy')).toEqual([club('5')]);
+    await writeFavourites('legacy', [club('5'), player('7')]);
+    expect(await readFavourites('legacy')).toEqual([club('5'), player('7')]);
+  });
+  it('keeps club and player favourites with the same numeric provider ID distinct', async () => {
+    const sameClub = toClubFavourite({ id: '42', name: 'Club 42', badgeUrl: null, league: null });
+    const samePlayer = player('42');
+    await writeFavourites('collision', [sameClub, samePlayer]);
+    expect((await readFavourites('collision')).map((item) => item.id)).toEqual([
+      'club:42',
+      'player:42',
+    ]);
   });
   it('propagates actual storage read and write failures for UI recovery', async () => {
     mockGetItem.mockRejectedValueOnce(new Error('storage unavailable'));

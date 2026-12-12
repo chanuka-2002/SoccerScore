@@ -17,6 +17,8 @@ import {
   mapLeagueSeasonsResponse,
   mapLeagueStandingsResponse,
 } from '../features/leagues/leagueMappers';
+import type { PlayerDetails, PlayerSummary } from '../features/players/types';
+import { mapPlayerDetails, mapPlayerSummaries } from '../features/players/playerMappers';
 
 export interface LeagueStandingsQuery {
   leagueId: string;
@@ -206,6 +208,67 @@ export const sportsApi = createApi({
         }
       },
     }),
+    getPlayersByClub: builder.query<PlayerSummary[], string>({
+      async queryFn(clubId, _api, _options, fetch) {
+        if (!/^\d+$/.test(clubId))
+          return { error: { status: 'CUSTOM_ERROR', error: 'This club ID is invalid.' } };
+        const result = await fetch({ url: 'lookup_all_players.php', params: { id: clubId } });
+        if (result.error) return { error: result.error };
+        try {
+          return {
+            data: mapPlayerSummaries(result.data).filter(
+              (player) =>
+                player.currentClub?.id === clubId && player.role?.toLowerCase() !== 'coaching',
+            ),
+          };
+        } catch {
+          return {
+            error: { status: 'CUSTOM_ERROR', error: 'The provider returned invalid squad data.' },
+          };
+        }
+      },
+    }),
+    searchPlayers: builder.query<PlayerSummary[], string>({
+      serializeQueryArgs: ({ queryArgs }) => normalizeSearchText(queryArgs).toLocaleLowerCase(),
+      async queryFn(rawQuery, _api, _options, fetch) {
+        const query = normalizeSearchText(rawQuery);
+        if (query.length < 2) return { data: [] };
+        const result = await fetch({ url: 'searchplayers.php', params: { p: query } });
+        if (result.error) return { error: result.error };
+        try {
+          return {
+            data: mapPlayerSummaries(result.data).filter(
+              (player) => player.role?.toLowerCase() !== 'coaching',
+            ),
+          };
+        } catch {
+          return {
+            error: {
+              status: 'CUSTOM_ERROR',
+              error: 'The provider returned invalid player search data.',
+            },
+          };
+        }
+      },
+    }),
+    getPlayerDetails: builder.query<PlayerDetails | null, string>({
+      async queryFn(playerId, _api, _options, fetch) {
+        if (!/^\d+$/.test(playerId))
+          return { error: { status: 'CUSTOM_ERROR', error: 'This player ID is invalid.' } };
+        const result = await fetch({ url: 'lookupplayer.php', params: { id: playerId } });
+        if (result.error) return { error: result.error };
+        try {
+          return { data: mapPlayerDetails(result.data, playerId) };
+        } catch {
+          return {
+            error: {
+              status: 'CUSTOM_ERROR',
+              error: 'The provider returned invalid player details.',
+            },
+          };
+        }
+      },
+    }),
   }),
 });
 
@@ -217,4 +280,7 @@ export const {
   useGetClubsByLeagueQuery,
   useGetClubDetailsQuery,
   useSearchClubsQuery,
+  useGetPlayersByClubQuery,
+  useSearchPlayersQuery,
+  useGetPlayerDetailsQuery,
 } = sportsApi;

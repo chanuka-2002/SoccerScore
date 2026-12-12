@@ -1,4 +1,5 @@
 export type FavouriteKind = 'club' | 'player';
+export type FavouriteFilter = 'all' | FavouriteKind;
 
 export interface FavouriteEntity {
   id: string;
@@ -12,6 +13,17 @@ export interface FavouriteEntity {
 
 export interface ClubFavourite extends FavouriteEntity {
   kind: 'club';
+}
+
+export interface PlayerFavourite extends FavouriteEntity {
+  kind: 'player';
+}
+
+export function filterFavourites(
+  items: readonly FavouriteEntity[],
+  filter: FavouriteFilter,
+): FavouriteEntity[] {
+  return filter === 'all' ? [...items] : items.filter((item) => item.kind === filter);
 }
 
 export function toClubFavourite(
@@ -30,6 +42,27 @@ export function toClubFavourite(
     name: club.name,
     imageUrl: club.badgeUrl,
     subtitle: club.league?.name ?? null,
+    dateAdded,
+  };
+}
+
+export function toPlayerFavourite(
+  player: {
+    id: string;
+    name: string;
+    imageUrl: string | null;
+    position: string | null;
+    currentClub?: { name: string | null } | null;
+  },
+  dateAdded = new Date().toISOString(),
+): PlayerFavourite {
+  return {
+    id: `player:${player.id}`,
+    entityId: player.id,
+    kind: 'player',
+    name: player.name,
+    imageUrl: player.imageUrl,
+    subtitle: [player.position, player.currentClub?.name].filter(Boolean).join(' - ') || null,
     dateAdded,
   };
 }
