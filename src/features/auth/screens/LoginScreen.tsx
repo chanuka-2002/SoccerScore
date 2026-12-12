@@ -182,7 +182,12 @@ export function LoginScreen({ navigation }: Props) {
 
 const styles = StyleSheet.create({
   form: { gap: spacing.md },
-  visibilityButton: { padding: spacing.xs },
+  visibilityButton: {
+    minWidth: spacing.xxl + spacing.md,
+    minHeight: spacing.xxl + spacing.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   errorBox: {
     padding: spacing.md,
     borderRadius: radii.medium,

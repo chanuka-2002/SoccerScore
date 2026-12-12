@@ -3,7 +3,7 @@ import type {
   NativeStackScreenProps,
 } from '@react-navigation/native-stack';
 import { useNavigation } from '@react-navigation/native';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { EmptyState } from '../../../components/EmptyState';
 import { ErrorState } from '../../../components/ErrorState';
 import { LoadingIndicator } from '../../../components/LoadingIndicator';
@@ -11,7 +11,15 @@ import { ScreenContainer } from '../../../components/ScreenContainer';
 import { MatchCard } from '../components/MatchCard';
 import { useGetMatchDetailsQuery, sportsErrorMessage } from '../../../services/sportsApi';
 import type { RootStackParamList } from '../../../navigation/types';
-import { colors, fontSizes, fontWeights, spacing, touchTargets } from '../../../theme';
+import {
+  borders,
+  colors,
+  fontSizes,
+  fontWeights,
+  radii,
+  spacing,
+  touchTargets,
+} from '../../../theme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'MatchDetails'>;
 type Navigation = NativeStackNavigationProp<RootStackParamList>;
@@ -26,7 +34,7 @@ export function MatchDetailsScreen({ route }: Props) {
   } = useGetMatchDetailsQuery(route.params.matchId);
   return (
     <ScreenContainer>
-      <View style={styles.content}>
+      <ScrollView contentContainerStyle={styles.content}>
         {isFetching ? <LoadingIndicator label="Loading event details…" /> : null}
         {error ? (
           <ErrorState
@@ -72,14 +80,14 @@ export function MatchDetailsScreen({ route }: Props) {
             description="No matching event details were returned by the provider."
           />
         ) : null}
-      </View>
+      </ScrollView>
     </ScreenContainer>
   );
 }
 
 function Info({ label, value }: { label: string; value: string | null }) {
   return (
-    <View>
+    <View style={styles.info}>
       <Text style={styles.label}>{label}</Text>
       <Text style={styles.value}>{value ?? 'Unavailable from provider'}</Text>
     </View>
@@ -87,17 +95,30 @@ function Info({ label, value }: { label: string; value: string | null }) {
 }
 function Link({ label, onPress }: { label: string; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={styles.link}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={styles.link}
+    >
       <Text style={styles.linkText}>{label}</Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { flex: 1, gap: spacing.md },
+  content: { flexGrow: 1, gap: spacing.md, paddingBottom: spacing.xl },
   heading: { color: colors.text, fontSize: fontSizes.title, fontWeight: fontWeights.bold },
   label: { color: colors.textMuted, fontSize: fontSizes.caption },
   value: { color: colors.text, fontSize: fontSizes.body },
+  info: {
+    gap: spacing.xs,
+    padding: spacing.md,
+    borderWidth: borders.hairline,
+    borderColor: colors.border,
+    borderRadius: radii.small,
+    backgroundColor: colors.surface,
+  },
   link: { minHeight: touchTargets.minimum, justifyContent: 'center' },
   linkText: { color: colors.primary, fontSize: fontSizes.body, fontWeight: fontWeights.semibold },
   note: { color: colors.textMuted, fontSize: fontSizes.caption },

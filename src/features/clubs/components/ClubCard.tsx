@@ -8,6 +8,7 @@ import {
   fontSizes,
   fontWeights,
   radii,
+  shadows,
   spacing,
   touchTargets,
 } from '../../../theme';
@@ -47,6 +48,7 @@ const styles = StyleSheet.create({
     borderRadius: radii.medium,
     borderWidth: borders.hairline,
     borderColor: colors.border,
+    ...shadows.card,
   },
   main: {
     flexDirection: 'row',

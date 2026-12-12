@@ -24,6 +24,11 @@ export function FavouriteToggle({ club }: Props) {
       accessibilityRole="button"
       accessibilityLabel={`${isFavourite ? 'Remove' : 'Add'} ${club.name} ${isFavourite ? 'from' : 'to'} favourites`}
       accessibilityState={{ checked: isFavourite, disabled: !ready }}
+      accessibilityHint={
+        isFavourite
+          ? 'Removes this club from your saved clubs'
+          : 'Saves this club to your favourites'
+      }
       disabled={!userId || !ready}
       hitSlop={8}
       onPress={() => {

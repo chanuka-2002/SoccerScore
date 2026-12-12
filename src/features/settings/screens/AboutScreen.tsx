@@ -4,8 +4,18 @@ import { useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ErrorState } from '../../../components/ErrorState';
 import { ScreenContainer } from '../../../components/ScreenContainer';
+import { BrandLockup } from '../../../components/BrandLockup';
 import { websiteUrl } from '../../../utils/websiteUrl';
-import { colors, fontSizes, fontWeights, radii, spacing, touchTargets } from '../../../theme';
+import {
+  borders,
+  colors,
+  fontSizes,
+  fontWeights,
+  radii,
+  shadows,
+  spacing,
+  touchTargets,
+} from '../../../theme';
 import { SettingsSection } from '../components/SettingsSection';
 
 type DataSource = 'sportsdb' | 'dummyjson';
@@ -49,11 +59,9 @@ export function AboutScreen() {
     <ScreenContainer>
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.identity}>
-          <View style={styles.appIcon}>
-            <Feather name="target" size={spacing.xl} color={colors.textOnPrimary} />
-          </View>
+          <BrandLockup tagline="FOOTBALL, AT A GLANCE" />
           <Text accessibilityRole="header" style={styles.appName}>
-            SoccerScore
+            About the app
           </Text>
           <Text style={styles.version}>Version {version}</Text>
           <Text style={styles.description}>
@@ -160,14 +168,9 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     borderRadius: radii.large,
     backgroundColor: colors.surface,
-  },
-  appIcon: {
-    width: spacing.xxl * 1.25,
-    height: spacing.xxl * 1.25,
-    borderRadius: radii.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.primaryDark,
+    borderWidth: borders.hairline,
+    borderColor: colors.border,
+    ...shadows.card,
   },
   appName: { color: colors.text, fontSize: fontSizes.heading, fontWeight: fontWeights.bold },
   version: { color: colors.textMuted, fontSize: fontSizes.bodySmall },

@@ -18,7 +18,16 @@ import { ErrorState } from '../../../components/ErrorState';
 import { LoadingIndicator } from '../../../components/LoadingIndicator';
 import { ScreenContainer } from '../../../components/ScreenContainer';
 import type { RootStackParamList } from '../../../navigation/types';
-import { colors, fontSizes, fontWeights, radii, spacing, touchTargets } from '../../../theme';
+import {
+  borders,
+  colors,
+  fontSizes,
+  fontWeights,
+  radii,
+  shadows,
+  spacing,
+  touchTargets,
+} from '../../../theme';
 import { selectAuthUser } from '../../auth/selectors';
 import {
   hydrateFavourites,
@@ -98,7 +107,11 @@ export function FavouritesScreen() {
   );
 
   if (hydration === 'idle' || hydration === 'loading') {
-    return <LoadingIndicator label="Loading saved favourites…" />;
+    return (
+      <ScreenContainer>
+        <LoadingIndicator label="Loading saved favourites…" />
+      </ScreenContainer>
+    );
   }
   if (hydration === 'error') {
     return (
@@ -217,15 +230,17 @@ function FilterChip({
 const styles = StyleSheet.create({
   list: { paddingBottom: spacing.lg, flexGrow: 1 },
   header: { gap: spacing.xs, paddingBottom: spacing.md },
-  filters: { flexDirection: 'row', gap: spacing.xs },
+  filters: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   filterChip: {
     minHeight: touchTargets.minimum,
     justifyContent: 'center',
     paddingHorizontal: spacing.md,
     borderRadius: radii.pill,
     backgroundColor: colors.surfaceSubtle,
+    borderWidth: borders.hairline,
+    borderColor: colors.border,
   },
-  filterChipSelected: { backgroundColor: colors.primaryDark },
+  filterChipSelected: { backgroundColor: colors.primaryDark, borderColor: colors.primaryDark },
   filterText: { color: colors.text, fontSize: fontSizes.caption, fontWeight: fontWeights.semibold },
   filterTextSelected: { color: colors.textOnPrimary },
   title: { color: colors.text, fontSize: fontSizes.heading, fontWeight: fontWeights.bold },
@@ -235,6 +250,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: colors.surface,
     borderRadius: radii.medium,
+    borderWidth: borders.hairline,
+    borderColor: colors.border,
+    ...shadows.card,
   },
   content: {
     flex: 1,

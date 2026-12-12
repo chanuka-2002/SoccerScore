@@ -1,5 +1,7 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { colors, fontSizes, fontWeights, spacing, touchTargets } from '../../../theme';
+import { Feather } from '@expo/vector-icons';
+import { useState } from 'react';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { colors, fontSizes, fontWeights, radii, spacing, touchTargets } from '../../../theme';
 import type { LeagueStanding } from '../types';
 
 const columns: { label: string; key: keyof LeagueStanding; width: number }[] = [
@@ -44,7 +46,14 @@ export function LeagueStandingsTable({
             {columns.map((column) => {
               const value = standing[column.key];
               const content = column.key === 'clubName' ? standing.clubName : display(value);
-              return (
+              return column.key === 'clubName' ? (
+                <View key={column.key} style={[styles.clubCell, { width: column.width }]}>
+                  <StandingBadge uri={standing.badgeUrl} />
+                  <Text numberOfLines={1} style={[styles.cell, styles.clubName]}>
+                    {content}
+                  </Text>
+                </View>
+              ) : (
                 <Text
                   key={column.key}
                   style={[styles.cell, { width: column.width }]}
@@ -61,6 +70,21 @@ export function LeagueStandingsTable({
   );
 }
 
+function StandingBadge({ uri }: { uri: string | null }) {
+  const [failed, setFailed] = useState(false);
+  return uri && !failed ? (
+    <Image
+      accessibilityLabel="Club badge"
+      onError={() => setFailed(true)}
+      source={{ uri }}
+      resizeMode="contain"
+      style={styles.badge}
+    />
+  ) : (
+    <Feather name="shield" size={spacing.md} color={colors.textMuted} />
+  );
+}
+
 function display(value: LeagueStanding[keyof LeagueStanding]): string {
   return typeof value === 'number' ? String(value) : '—';
 }
@@ -73,8 +97,15 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
   },
-  header: { backgroundColor: colors.surfaceSubtle },
+  header: {
+    backgroundColor: colors.surfaceSubtle,
+    borderTopLeftRadius: radii.small,
+    borderTopRightRadius: radii.small,
+  },
   cell: { color: colors.text, paddingHorizontal: spacing.xs, fontSize: fontSizes.caption },
+  clubCell: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  clubName: { flex: 1 },
+  badge: { width: spacing.lg, height: spacing.lg },
   headerText: { fontWeight: fontWeights.bold },
   pressed: { backgroundColor: colors.surfaceSubtle },
 });

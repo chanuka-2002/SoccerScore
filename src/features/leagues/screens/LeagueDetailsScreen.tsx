@@ -31,7 +31,16 @@ import {
   useGetLeagueStandingsQuery,
   useGetLeagueMatchesQuery,
 } from '../../../services/sportsApi';
-import { colors, fontSizes, fontWeights, radii, spacing, touchTargets } from '../../../theme';
+import {
+  borders,
+  colors,
+  fontSizes,
+  fontWeights,
+  radii,
+  shadows,
+  spacing,
+  touchTargets,
+} from '../../../theme';
 import { websiteUrl } from '../../../utils/websiteUrl';
 import type { RootStackParamList } from '../../../navigation/types';
 import type { LeagueSeason } from '../types';
@@ -141,7 +150,7 @@ export function LeagueDetailsScreen({ route }: Props) {
       ) : null}
       {league ? (
         <View style={styles.hero}>
-          <LeagueBadge uri={league.logoUrl} />
+          <LeagueBadge uri={league.logoUrl} name={league.name} />
           <Text accessibilityRole="header" style={styles.title}>
             {league.name}
           </Text>
@@ -375,11 +384,22 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     borderRadius: radii.large,
     backgroundColor: colors.surface,
+    borderWidth: borders.hairline,
+    borderColor: colors.border,
+    ...shadows.card,
   },
   title: { color: colors.text, fontSize: fontSizes.heading, fontWeight: fontWeights.bold },
   heading: { color: colors.text, fontSize: fontSizes.title, fontWeight: fontWeights.semibold },
   body: { color: colors.text, fontSize: fontSizes.body, lineHeight: fontSizes.body + spacing.xs },
-  section: { gap: spacing.sm },
+  section: {
+    gap: spacing.sm,
+    padding: spacing.md,
+    borderRadius: radii.medium,
+    borderWidth: borders.hairline,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    ...shadows.card,
+  },
   sectionTabs: { flexDirection: 'row', gap: spacing.xs },
   eventList: { gap: spacing.sm },
   sectionTab: {

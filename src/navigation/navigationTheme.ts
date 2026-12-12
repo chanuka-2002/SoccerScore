@@ -11,6 +11,6 @@ export const navigationTheme = {
     card: colors.surface,
     text: colors.text,
     border: colors.border,
-    notification: colors.accent,
+    notification: colors.primaryDark,
   },
 };

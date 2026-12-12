@@ -1,6 +1,16 @@
 import { Feather } from '@expo/vector-icons';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors, fontSizes, fontWeights, radii, spacing, touchTargets } from '../../../theme';
+import { useState } from 'react';
+import {
+  borders,
+  colors,
+  fontSizes,
+  fontWeights,
+  radii,
+  shadows,
+  spacing,
+  touchTargets,
+} from '../../../theme';
 import type { MatchSummary } from '../types';
 
 type Props = { match: MatchSummary; onPress?: (id: string) => void };
@@ -17,7 +27,7 @@ export function MatchCard({ match, onPress }: Props) {
         <Team name={match.home.name} badgeUrl={match.home.badgeUrl} />
         <View style={styles.center}>
           <Text style={styles.score}>{score}</Text>
-          <Text style={styles.status}>{statusLabel(match.status)}</Text>
+          <Text style={[styles.status, statusTone(match.status)]}>{statusLabel(match.status)}</Text>
         </View>
         <Team name={match.away.name} badgeUrl={match.away.badgeUrl} />
       </View>
@@ -52,10 +62,16 @@ export function MatchCard({ match, onPress }: Props) {
 }
 
 function Team({ name, badgeUrl }: { name: string | null; badgeUrl: string | null }) {
+  const [imageFailed, setImageFailed] = useState(false);
   return (
     <View style={styles.team}>
-      {badgeUrl ? (
-        <Image source={{ uri: badgeUrl }} style={styles.badge} />
+      {badgeUrl && !imageFailed ? (
+        <Image
+          accessibilityLabel={`${name ?? 'Team'} badge`}
+          onError={() => setImageFailed(true)}
+          source={{ uri: badgeUrl }}
+          style={styles.badge}
+        />
       ) : (
         <Feather name="shield" size={spacing.xl} color={colors.textMuted} />
       )}
@@ -64,6 +80,20 @@ function Team({ name, badgeUrl }: { name: string | null; badgeUrl: string | null
       </Text>
     </View>
   );
+}
+
+function statusTone(status: MatchSummary['status']) {
+  switch (status) {
+    case 'finished':
+      return styles.statusFinished;
+    case 'in_progress':
+      return styles.statusInProgress;
+    case 'postponed':
+    case 'cancelled':
+      return styles.statusUnavailable;
+    default:
+      return styles.statusScheduled;
+  }
 }
 
 function statusLabel(status: MatchSummary['status']): string {
@@ -89,7 +119,10 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     backgroundColor: colors.surface,
     borderRadius: radii.medium,
+    borderWidth: borders.hairline,
+    borderColor: colors.border,
     minHeight: touchTargets.comfortable,
+    ...shadows.card,
   },
   teams: {
     flexDirection: 'row',
@@ -107,7 +140,19 @@ const styles = StyleSheet.create({
   },
   center: { alignItems: 'center', minWidth: spacing.xxl * 2 },
   score: { color: colors.text, fontSize: fontSizes.title, fontWeight: fontWeights.bold },
-  status: { color: colors.textMuted, fontSize: fontSizes.caption },
+  status: {
+    overflow: 'hidden',
+    marginTop: spacing.xxs,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xxs,
+    borderRadius: radii.pill,
+    fontSize: fontSizes.caption,
+    fontWeight: fontWeights.semibold,
+  },
+  statusScheduled: { color: colors.textMuted, backgroundColor: colors.surfaceSubtle },
+  statusFinished: { color: colors.textOnPrimary, backgroundColor: colors.success },
+  statusInProgress: { color: colors.textOnPrimary, backgroundColor: colors.warning },
+  statusUnavailable: { color: colors.textOnPrimary, backgroundColor: colors.error },
   meta: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   metaText: { flex: 1, color: colors.textMuted, fontSize: fontSizes.caption },
 });

@@ -27,7 +27,7 @@ This tracker follows [docs/SoccerScore_Development_Blueprint.md](docs/SoccerScor
 | T09 | Player details and squads | P1 | Pass | Implemented verified player/squad RTK Query endpoints, normalized models, squad section, player search/detail, player favourites and All/Clubs/Players filtering. Live probes are recorded in [docs/API_VERIFICATION.md](docs/API_VERIFICATION.md). Automated verification: TypeScript PASS; ESLint PASS with two existing warnings; Jest 17 suites / 125 tests PASS; full formatting PASS; Expo Doctor 20/20 PASS; Android export PASS; `git diff --check` PASS. Developer-reported manual acceptance: 25/25 essential checks passed, zero reported failures and zero outstanding essential checks. Codex did not perform physical-device testing. | T01, T06, T07 | No outstanding essential T09 verification. Free squad/search coverage and other provider limitations remain documented; role classification has a non-blocking T12/T13 follow-up below. |
 | T10 | Matches and results | P1 | Pass | Implemented event models/mappers, RTK Query endpoints, Matches tab, Home previews, club/league event sections and ID-only match details. Technical verification passed; developer-reported manual acceptance: 30/30 essential checks passed, zero failures, zero outstanding essential checks. | T01, T04, T08 | Essential T10 acceptance is complete. Complete schedule/result coverage, timezone semantics and shared rate-limit uncertainty remain documented provider limitations. |
 | T11 | Settings and About | P1 | Pass | Reworked Settings profile/account/application/session sections; implemented About information, configured Expo version, safe provider links, data/limitations and privacy disclosures; reused existing logout flow. Technical verification passed except the first network-interrupted Expo Doctor run, which passed 20/20 on the requested retry. Developer-reported manual acceptance: 23/23 essential checks passed, zero failures, zero outstanding essential checks. | T03 | No outstanding essential T11 acceptance checks. Existing provider/tooling limitations remain documented. |
-| T12 | UI and resilience | P0 usability; P2 polish | Pending | Not implemented or tested. | T04; cross-feature | No implemented screens/states to verify. |
+| T12 | UI and resilience | P0 usability; P2 polish | Pass | Applied the emerald/slate design system, original in-app SoccerScore branding, reusable feedback/card/badge improvements, accessibility refinements and responsive layouts. Technical verification: TypeScript PASS; ESLint PASS with two existing warnings; Jest 139/139 across 20 suites; Prettier PASS; Expo Doctor 20/20; Android export PASS (1,124 modules); diff check PASS. Developer-reported manual Expo Go verification: 45/45 essential checks passed, zero failures, zero outstanding essential checks. | T04; cross-feature | T12 essential verification is complete. T13 follow-ups remain: original launcher/adaptive icon assets; squad staff-role behavior and regression tests; investigate two existing ESLint warnings; final assignment compliance and app regression review. Existing provider/tooling limitations remain documented. |
 | T13 | Quality gates | P0 | Pending | No feature tests/lint/device QA recorded. | T03–T12 | Jest/RNTL suite and QA matrix are not implemented/run. |
 | T14 | Submission and documentation | P0 | In Progress | README, AGENTS, AI usage record, tracker, `.env.example`, and T01 API verification report are created; final submission materials and demo evidence remain outstanding. | T01–T13 | Confirm official rubric, submission cutoff/artifacts; complete implementation-linked documentation and demo evidence. |
 
@@ -562,3 +562,77 @@ Codex reviewed the existing mapping without changing application logic. `normali
 The content diff is scoped to T10 implementation/tests/documentation. Git status also reports several previously tracked T09-area files as modified after the formatting pass, but their index/worktree object hashes match and they are not present in `git diff --name-only`; no unrelated functional changes were found. `.env` is ignored, no staged changes or private credentials were found, and no commit or push was made.
 
 Preserved limitations: the five sampled match endpoints each returned one event; upcoming scores were null; one past-league response contained string-valued scores and `1H`; provider timezone semantics and complete fixture/result coverage remain unspecified/incomplete; the shared rate limit remains uncertain and was not deliberately exhausted; SoccerScore does not provide real-time live score tracking. Earlier T05 lecturer-approval uncertainty, T07 club search coverage, T08 league/standings coverage, T09 player/squad coverage and the T12/T13 squad staff-role classification follow-up remain. Existing two ESLint warnings and Expo Router root-detection/Node color-environment notices also remain documented. Scenarios outside the 30 essential manual checks are not claimed as tested.
+
+## T12 — UI/UX refinement and branding — 2026-12-12
+
+**Status: Pass.** The visual refresh, requested automated checks and developer-reported essential manual acceptance are complete. The developer reports 45/45 checks passed, zero reported failures and zero outstanding essential manual checks. Codex did not perform physical-device testing; scenarios outside the essential checklist are not claimed as manually verified.
+
+### Design system and branding
+
+- Refined the existing light theme to an emerald/slate palette: primary `#065F46`, deep emerald `#064E3B`, slate text `#0F172A`, muted text `#64748B`, background `#F8FAFC`, white surfaces, and `#E2E8F0` borders. Semantic error/success/warning colors retain text labels and accessible contrast intent; the bright accent is reserved for decoration.
+- Kept system fonts and added shared line-height, icon-size and subtle shadow tokens. Raised the shared minimum touch-target token to 48 dp.
+- Added an original native `BrandLockup` with a simple football-inspired geometric mark and consistent SoccerScore wordmark/tagline on authentication, Home and About. No club mark or external brand asset was used.
+- Existing `assets/icon.png` and adaptive launcher artwork are still Expo starter imagery. No suitable original launcher artwork existed in the repository; a final SoccerScore launcher/adaptive icon asset remains required before submission. No application version or Expo configuration was changed.
+
+### Screen and component refinements
+
+- Authentication: reused the shared wordmark, retained existing RHF/Zod/auth flows, improved keyboard dismissal/scroll spacing, error association, password-toggle hit targets and existing demo-registration guidance.
+- Home and discovery: applied the common palette and branding; retained the FlatList, progressive league loading, selected league, featured clubs, match previews, refresh/retry and favourite behavior.
+- Clubs and leagues: refined shared club/league cards and badge containers, profile/section surfaces, selected section controls, and the standings table with provider-backed club badges and a horizontal overflow layout.
+- Search and favourites: refined input/filter surfaces and wrapping chip rows; retained debounce, cached fallback, query, filtering, sorting, favourites, storage and navigation behavior.
+- Players: refined cards, profile sections and accessible image labels/fallbacks. Existing provider model and queries were not rewritten.
+- Matches: refined fixture cards with textual status labels styled as status pills, team badge error fallbacks, responsive Match Details scrolling and readable information cards. Scores and status mapping remain unchanged; no polling or statistics were added.
+- Settings and About: reused the same SoccerScore identity and surfaced existing section components consistently; account/logout, provider links, disclosure, privacy and version behavior remain unchanged.
+- Shared UI/navigation: added consistent empty/error/loading surfaces, retry labeling and feedback; refined native stack title/back tint, five-tab active/inactive treatment and safe-area-preserving layout. Screen content is centered with a maximum width on larger displays; no nested vertical list or new UI dependency was introduced.
+
+### Accessibility, responsiveness, performance
+
+- The shared minimum touch-target token is now 48 dp. Existing controls retain role, labels and selected/checked state, with added accessible hints for favourite controls and image labels for player/league/team artwork.
+- Empty/error/loading states now include clear icon/text feedback. Match state color is supplemental to its explicit status label. Long content can scroll, filter chips can wrap, and standings remain horizontally scrollable on narrow screens. Font scaling is not disabled.
+- FlatList virtualization, RTK Query cache behavior, progressive fetching, on-demand sections, auth persistence, and account-scoped favourites are preserved. Changes are presentation and responsive-container changes; request/state architecture was not replaced.
+
+### Automated verification performed by Codex
+
+| Command | Result |
+|---|---|
+| `npm.cmd run typecheck` | PASS |
+| `npm.cmd run lint` | PASS, exit 0; two existing warnings in `.github/modernize/.runtime/agent-hooks/guardModernizeDelegation.mjs`; no T12 warnings |
+| `npm.cmd test -- --runInBand` | PASS — 20 suites, 139/139 existing tests |
+| `npm.cmd run format:check` | PASS — all configured files |
+| `npx.cmd expo-doctor` | PASS — 20/20 checks |
+| `npx.cmd expo export --platform android` | PASS — 1,124 modules; existing Expo Router root-detection and Node `NO_COLOR`/`FORCE_COLOR` notices remain |
+| `git diff --check` | PASS — exit 0; Git reports expected LF-to-CRLF worktree normalization warnings |
+
+An initial typecheck caught a missing `Feather` import after moving the About brand mark; Codex restored the import and the final typecheck passed. Prettier initially identified 13 edited source files; only those files were formatted, then the full-project format check passed. No dependency, package/lockfile, app configuration/version, API, or blueprint changes were made.
+
+### Developer-reported Expo Go verification
+
+| Area | Developer-reported result |
+|---|---:|
+| Authentication UI | 5/5 PASS |
+| Home and discovery | 8/8 PASS |
+| Details screens | 8/8 PASS |
+| Search and matches | 6/6 PASS |
+| Favourites and settings | 6/6 PASS |
+| Navigation and responsiveness | 7/7 PASS |
+| UI feedback and regression | 5/5 PASS |
+| **Total essential checks** | **45/45 PASS** |
+
+The developer reported successful checks for authentication appearance and keyboard interaction; branding and discovery; league selectors, club cards, match previews, infinite scrolling and pull-to-refresh; details screens and standings readability; search, filters and favourites persistence; Settings/About/logout; navigation, small screens, larger font scaling and long labels; loading, network errors, retry, empty/image fallbacks and session restoration. These are developer-reported device results. Codex did not perform physical-device testing, and scenarios outside the essential checklist are not claimed as manually verified.
+
+### Follow-up and retained limitations
+
+Code review found that `mapPlayerSummary` preserves the provider's `role` field, but squad cards do not currently present it and no role-based filtering is present. Although the sampled provider response included a `Coaching` status, T12 did not guess classification rules or change squad behavior. Reconcile explicit coach/staff records and existing T09 documentation with verified provider fields and meaningful regression tests in T13; do not guess missing classifications or claim staff are excluded until verified.
+
+### Outstanding T13 follow-ups
+
+1. Create original SoccerScore launcher and Android adaptive icon assets; the Expo starter launcher artwork remains in use.
+2. Review and correct squad staff-role classification using verified provider fields, with meaningful regression tests. Preserve unavailable/unknown classifications rather than guessing.
+3. Investigate the two existing ESLint warnings in `.github/modernize/.runtime/agent-hooks/guardModernizeDelegation.mjs`.
+4. Perform the final assignment compliance and application regression review.
+
+Preserve all previous observations: T05 progressive league fetching is not native server-side pagination and lecturer/rubric approval remains uncertain; T07 remote club/player search coverage is limited; T08 league-directory, club and standings coverage is partial; T09 player/squad coverage is partial; T10 fixtures/results are incomplete, timezone semantics are unspecified, shared rate limits remain uncertain and no quota exhaustion was attempted. The existing Expo Router root-detection and Node color-environment notices remain. No commit or push was made and T13 was not started.
+
+### Git review
+
+The current diff contains T12 theme, branding, UI component/screen, accessibility/responsiveness and documentation changes. No unrelated functional changes were found. There are no dependency or application-version changes, and the master blueprint is unchanged. `.env` remains ignored by `.gitignore`; the index has no staged paths, so no private credentials are staged. No commit or push was made.

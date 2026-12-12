@@ -471,7 +471,7 @@ function Separator() {
 const styles = StyleSheet.create({
   list: { flexGrow: 1, paddingBottom: spacing.lg },
   header: { gap: spacing.sm, paddingBottom: spacing.md },
-  entityRow: { flexDirection: 'row', gap: spacing.xs },
+  entityRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   title: { color: colors.text, fontSize: fontSizes.heading, fontWeight: fontWeights.bold },
   searchBox: {
@@ -484,6 +484,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
+    shadowColor: colors.secondary,
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.035,
+    shadowRadius: 4,
+    elevation: 1,
   },
   input: {
     flex: 1,
@@ -515,8 +520,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     borderRadius: radii.pill,
     backgroundColor: colors.surfaceSubtle,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
-  selectedChip: { backgroundColor: colors.primaryDark },
+  selectedChip: { backgroundColor: colors.primaryDark, borderColor: colors.primaryDark },
   chipText: { color: colors.text, fontSize: fontSizes.caption, fontWeight: fontWeights.semibold },
   selectedChipText: { color: colors.textOnPrimary },
   sortRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.xs },

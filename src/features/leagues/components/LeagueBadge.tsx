@@ -1,10 +1,10 @@
 import { Feather } from '@expo/vector-icons';
 import { useState } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
-import { colors, radii, spacing } from '../../../theme';
+import { borders, colors, radii, spacing } from '../../../theme';
 import { websiteUrl } from '../../../utils/websiteUrl';
 
-export function LeagueBadge({ uri }: { uri: string | null }) {
+export function LeagueBadge({ uri, name = 'League' }: { uri: string | null; name?: string }) {
   const [failedUri, setFailedUri] = useState<string | null>(null);
   const safeUri = websiteUrl(uri);
   const failed = safeUri !== null && failedUri === safeUri;
@@ -12,7 +12,7 @@ export function LeagueBadge({ uri }: { uri: string | null }) {
     <View style={styles.container}>
       {safeUri && !failed ? (
         <Image
-          accessibilityLabel="League logo"
+          accessibilityLabel={`${name} logo`}
           onError={() => setFailedUri(safeUri)}
           resizeMode="contain"
           source={{ uri: safeUri }}
@@ -33,6 +33,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderRadius: radii.medium,
     backgroundColor: colors.surfaceSubtle,
+    borderWidth: borders.hairline,
+    borderColor: colors.border,
     padding: spacing.xs,
   },
   image: { width: '100%', height: '100%' },

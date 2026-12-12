@@ -28,6 +28,7 @@ export function AuthTextField({ label, error, accessory, ...inputProps }: AuthTe
       <View style={[styles.inputWrap, error ? styles.inputError : null]}>
         <TextInput
           accessibilityLabel={label}
+          accessibilityHint={error ? `Error: ${error}` : undefined}
           autoCorrect={false}
           placeholderTextColor={colors.textMuted}
           selectionColor={colors.primary}
@@ -36,7 +37,11 @@ export function AuthTextField({ label, error, accessory, ...inputProps }: AuthTe
         />
         {accessory}
       </View>
-      {error ? <Text style={styles.errorText}>{error}</Text> : null}
+      {error ? (
+        <Text accessibilityLiveRegion="polite" style={styles.errorText}>
+          {error}
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -50,11 +55,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderWidth: 1,
     borderColor: colors.border,
+    borderStyle: 'solid',
     borderRadius: radii.medium,
     backgroundColor: colors.surface,
     paddingHorizontal: spacing.md,
   },
-  inputError: { borderColor: colors.error },
+  inputError: { borderColor: colors.error, backgroundColor: colors.errorSurface },
   input: {
     flex: 1,
     minHeight: touchTargets.comfortable,

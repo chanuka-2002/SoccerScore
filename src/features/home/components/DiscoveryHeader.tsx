@@ -1,5 +1,5 @@
-import { Feather } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { BrandLockup } from '../../../components/BrandLockup';
 import { ClubCard } from '../../clubs/components/ClubCard';
 import { discoveryLeagues } from '../../clubs/leagues';
 import type { DiscoverySelection } from '../../clubs/progressiveDiscovery';
@@ -42,8 +42,7 @@ export function DiscoveryHeader({
   return (
     <View style={styles.sections}>
       <View style={styles.hero}>
-        <Feather name="globe" size={spacing.xl} color={colors.accent} />
-        <Text style={styles.brand}>SOCCERSCORE</Text>
+        <BrandLockup compact inverse tagline="FOOTBALL, AT A GLANCE" />
         <Text style={styles.welcome}>Welcome, {firstName}</Text>
         <Text style={styles.intro}>Discover the clubs. Explore their stories.</Text>
       </View>
@@ -188,7 +187,6 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     gap: spacing.sm,
   },
-  brand: { color: colors.accent, fontSize: fontSizes.bodySmall, fontWeight: fontWeights.bold },
   welcome: {
     color: colors.textOnPrimary,
     fontSize: fontSizes.heading,
