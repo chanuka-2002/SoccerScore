@@ -1,14 +1,15 @@
 import { Feather } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { ClubCard } from '../../clubs/components/ClubCard';
-import { discoveryLeagues, type DiscoveryLeague } from '../../clubs/leagues';
+import { discoveryLeagues } from '../../clubs/leagues';
+import type { DiscoverySelection } from '../../clubs/progressiveDiscovery';
 import type { ClubSummary } from '../../../types/football';
 import { colors, fontSizes, fontWeights, radii, spacing, touchTargets } from '../../../theme';
 
 type Props = {
   firstName: string;
-  selected: DiscoveryLeague;
-  onSelect: (league: DiscoveryLeague) => void;
+  selected: DiscoverySelection;
+  onSelect: (league: DiscoverySelection) => void;
   featured: ClubSummary[];
   onClubPress: (id: string) => void;
 };
@@ -25,6 +26,16 @@ export function DiscoveryHeader({ firstName, selected, onSelect, featured, onClu
         Browse leagues
       </Text>
       <View style={styles.leagues}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ selected: selected === 'all' }}
+          onPress={() => onSelect('all')}
+          style={[styles.chip, selected === 'all' && styles.selected]}
+        >
+          <Text style={[styles.chipText, selected === 'all' && styles.selectedText]}>
+            All Leagues
+          </Text>
+        </Pressable>
         {discoveryLeagues.map((league) => (
           <Pressable
             key={league.query}
@@ -44,7 +55,7 @@ export function DiscoveryHeader({ firstName, selected, onSelect, featured, onClu
           <Text accessibilityRole="header" style={styles.heading}>
             Featured clubs
           </Text>
-          <Text style={styles.note}>A selection from this league, ordered by name.</Text>
+          <Text style={styles.note}>A selection from the first clubs loaded in this feed.</Text>
           {featured.map((club) => (
             <ClubCard key={club.id} club={club} onPress={onClubPress} />
           ))}
