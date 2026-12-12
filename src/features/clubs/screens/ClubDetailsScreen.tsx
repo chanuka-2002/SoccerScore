@@ -1,16 +1,129 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
-import { PlaceholderScreen } from '../../../components/PlaceholderScreen';
+import { useState } from 'react';
+import { Feather } from '@expo/vector-icons';
+import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScreenContainer } from '../../../components/ScreenContainer';
+import { ErrorState } from '../../../components/ErrorState';
+import { EmptyState } from '../../../components/EmptyState';
+import { LoadingIndicator } from '../../../components/LoadingIndicator';
+import { useGetClubDetailsQuery, sportsErrorMessage } from '../../../services/sportsApi';
+import { ClubBadge } from '../components/ClubBadge';
+import { websiteUrl } from '../../../utils/websiteUrl';
+import { colors, fontSizes, fontWeights, radii, spacing, touchTargets } from '../../../theme';
 import type { RootStackParamList } from '../../../navigation/types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ClubDetails'>;
 
 export function ClubDetailsScreen({ route }: Props) {
+  const {
+    currentData: club,
+    error,
+    isFetching,
+    refetch,
+  } = useGetClubDetailsQuery(route.params.clubId);
+  const [linkError, setLinkError] = useState<string | null>(null);
+  const openWebsite = async () => {
+    const url = websiteUrl(club?.website);
+    if (!url) return;
+    setLinkError(null);
+    try {
+      await Linking.openURL(url);
+    } catch {
+      setLinkError('This website could not be opened. Please try again.');
+    }
+  };
   return (
-    <PlaceholderScreen
-      title="Club details"
-      description="Club data is not loaded in this navigation placeholder."
-      routeId={route.params.clubId}
-    />
+    <ScreenContainer>
+      <ScrollView contentContainerStyle={styles.content}>
+        {isFetching ? <LoadingIndicator label="Loading club details…" /> : null}
+        {error ? (
+          <ErrorState
+            message={sportsErrorMessage(error)}
+            onRetry={isFetching ? undefined : () => void refetch()}
+          />
+        ) : null}
+        {club ? (
+          <>
+            <View style={styles.hero}>
+              <ClubBadge uri={club.badgeUrl} name={club.name} />
+              <Text accessibilityRole="header" style={styles.title}>
+                {club.name}
+              </Text>
+              <Text style={styles.body}>{club.country ?? 'Country unavailable'}</Text>
+              <Text style={styles.body}>{club.league?.name ?? 'League unavailable'}</Text>
+              <Text style={styles.body}>Founded: {club.foundedYear ?? 'Unavailable'}</Text>
+            </View>
+            <Section
+              title="Club history"
+              text={club.description ?? 'Club history is unavailable from the provider.'}
+            />
+            <Section title="Stadium" text={club.stadium ?? 'Stadium information unavailable.'} />
+            <Section title="Location" text={club.location ?? 'Location unavailable.'} />
+            {club.website ? (
+              <Pressable
+                accessibilityRole="link"
+                accessibilityLabel={`Open ${club.name} official website`}
+                onPress={() => void openWebsite()}
+                style={styles.link}
+              >
+                <Text style={styles.linkText}>Official website</Text>
+                <Feather name="external-link" size={spacing.lg} color={colors.textOnPrimary} />
+              </Pressable>
+            ) : (
+              <Text style={styles.body}>Official website unavailable.</Text>
+            )}
+            {linkError ? (
+              <ErrorState message={linkError} onRetry={() => void openWebsite()} />
+            ) : null}
+            <Text style={styles.source}>Club information supplied by TheSportsDB.</Text>
+          </>
+        ) : !isFetching && !error ? (
+          <EmptyState
+            title="Club unavailable"
+            description="No matching club was returned by the provider."
+          />
+        ) : null}
+      </ScrollView>
+    </ScreenContainer>
   );
 }
+function Section({ title, text }: { title: string; text: string }) {
+  return (
+    <View style={styles.section}>
+      <Text accessibilityRole="header" style={styles.heading}>
+        {title}
+      </Text>
+      <Text style={styles.body}>{text}</Text>
+    </View>
+  );
+}
+const styles = StyleSheet.create({
+  content: { gap: spacing.lg, paddingBottom: spacing.lg },
+  hero: {
+    backgroundColor: colors.surface,
+    borderRadius: radii.large,
+    padding: spacing.lg,
+    gap: spacing.sm,
+  },
+  title: { color: colors.text, fontSize: fontSizes.heading, fontWeight: fontWeights.bold },
+  heading: { color: colors.text, fontSize: fontSizes.title, fontWeight: fontWeights.semibold },
+  body: { color: colors.text, fontSize: fontSizes.body, lineHeight: fontSizes.body + spacing.xs },
+  source: { color: colors.textMuted, fontSize: fontSizes.caption },
+  section: { gap: spacing.sm },
+  link: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+    padding: spacing.md,
+    minHeight: touchTargets.comfortable,
+    backgroundColor: colors.primaryDark,
+    borderRadius: radii.medium,
+  },
+  linkText: {
+    color: colors.textOnPrimary,
+    fontSize: fontSizes.body,
+    fontWeight: fontWeights.semibold,
+  },
+});
