@@ -19,5 +19,11 @@ export function ScreenContainer({ children, header }: ScreenContainerProps) {
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: colors.background },
-  content: { flex: 1, padding: spacing.lg },
+  content: {
+    flex: 1,
+    width: '100%',
+    maxWidth: 840,
+    alignSelf: 'center',
+    padding: spacing.md,
+  },
 });

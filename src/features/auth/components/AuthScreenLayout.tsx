@@ -2,6 +2,7 @@ import type { PropsWithChildren, ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ScreenContainer } from '../../../components/ScreenContainer';
+import { BrandLockup } from '../../../components/BrandLockup';
 import { colors, fontSizes, spacing } from '../../../theme';
 
 type AuthScreenLayoutProps = PropsWithChildren<{
@@ -19,13 +20,11 @@ export function AuthScreenLayout({ title, subtitle, footer, children }: AuthScre
       >
         <ScrollView
           contentContainerStyle={styles.scrollContent}
+          keyboardDismissMode="on-drag"
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <View style={styles.brandBlock}>
-            <Text style={styles.brand}>SoccerScore</Text>
-            <Text style={styles.kicker}>FOOTBALL, AT A GLANCE</Text>
-          </View>
+          <BrandLockup tagline="FOOTBALL, AT A GLANCE" />
           <View style={styles.headingBlock}>
             <Text style={styles.title}>{title}</Text>
             <Text style={styles.subtitle}>{subtitle}</Text>
@@ -45,14 +44,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: spacing.lg,
     paddingVertical: spacing.lg,
-  },
-  brandBlock: { gap: spacing.xxs },
-  brand: { color: colors.primary, fontSize: fontSizes.heading, fontWeight: '700' },
-  kicker: {
-    color: colors.textMuted,
-    fontSize: fontSizes.caption,
-    fontWeight: '700',
-    letterSpacing: 1.2,
+    paddingBottom: spacing.xxl,
   },
   headingBlock: { gap: spacing.xs },
   title: { color: colors.text, fontSize: fontSizes.title, fontWeight: '700' },

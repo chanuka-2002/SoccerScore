@@ -65,7 +65,7 @@ export function MatchesScreen({ route, navigation: tabNavigation }: Props) {
                     setLocalMode(item);
                     if (route.params?.mode) tabNavigation.setParams({ mode: item });
                   }}
-                  style={[styles.chip, mode === item && styles.selected]}
+                  style={[styles.chip, styles.modeChip, mode === item && styles.selected]}
                 >
                   <Text style={[styles.chipText, mode === item && styles.selectedText]}>
                     {item === 'upcoming' ? 'Upcoming' : 'Results'}
@@ -127,16 +127,26 @@ const styles = StyleSheet.create({
   title: { color: colors.text, fontSize: fontSizes.heading, fontWeight: fontWeights.bold },
   subheading: { color: colors.text, fontSize: fontSizes.title, fontWeight: fontWeights.semibold },
   note: { color: colors.textMuted, fontSize: fontSizes.bodySmall },
-  modes: { flexDirection: 'row', gap: spacing.sm },
+  modes: {
+    flexDirection: 'row',
+    gap: spacing.xs,
+    padding: spacing.xxs,
+    borderRadius: radii.large,
+    backgroundColor: colors.surfaceSubtle,
+  },
   leagues: { gap: spacing.xs },
   chip: {
+    alignItems: 'center',
     minHeight: touchTargets.minimum,
     justifyContent: 'center',
     paddingHorizontal: spacing.md,
     borderRadius: radii.pill,
     backgroundColor: colors.surfaceSubtle,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
-  selected: { backgroundColor: colors.primaryDark },
+  modeChip: { flex: 1, borderWidth: 0, backgroundColor: 'transparent' },
+  selected: { backgroundColor: colors.primaryDark, borderColor: colors.primaryDark },
   chipText: { color: colors.text, fontSize: fontSizes.bodySmall, fontWeight: fontWeights.semibold },
   selectedText: { color: colors.textOnPrimary },
   separator: { height: spacing.sm },

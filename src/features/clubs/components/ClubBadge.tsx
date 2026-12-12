@@ -1,7 +1,7 @@
 import { Feather } from '@expo/vector-icons';
 import { useState } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
-import { colors, radii, spacing, touchTargets } from '../../../theme';
+import { borders, colors, radii, spacing, touchTargets } from '../../../theme';
 
 export function ClubBadge({ uri, name }: { uri: string | null; name: string }) {
   const [failedUri, setFailedUri] = useState<string | null>(null);
@@ -32,6 +32,8 @@ const styles = StyleSheet.create({
     height: touchTargets.comfortable + spacing.md,
     borderRadius: radii.medium,
     backgroundColor: colors.surfaceSubtle,
+    borderWidth: borders.hairline,
+    borderColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',
   },

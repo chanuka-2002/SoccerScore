@@ -1,4 +1,4 @@
 export const touchTargets = {
-  minimum: 44,
+  minimum: 48,
   comfortable: 48,
 } as const;

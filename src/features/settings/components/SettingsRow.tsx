@@ -19,7 +19,7 @@ export function SettingsRow({ icon, title, description, onPress, accessibilityLa
         <Text style={styles.title}>{title}</Text>
         {description ? <Text style={styles.description}>{description}</Text> : null}
       </View>
-      {onPress ? <Feather name="chevron-right" size={spacing.lg} color={colors.textMuted} /> : null}
+      {onPress ? <Feather name="chevron-right" size={spacing.lg} color={colors.primary} /> : null}
     </>
   );
   return onPress ? (

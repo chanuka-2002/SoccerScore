@@ -1,7 +1,7 @@
 import type { ComponentProps, PropsWithChildren } from 'react';
 import { Feather } from '@expo/vector-icons';
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, fontSizes, fontWeights, radii, spacing } from '../../../theme';
+import { colors, fontSizes, fontWeights, radii, shadows, spacing } from '../../../theme';
 
 type Props = PropsWithChildren<{ title: string; icon: ComponentProps<typeof Feather>['name'] }>;
 
@@ -29,5 +29,6 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     borderRadius: radii.large,
     backgroundColor: colors.surface,
+    ...shadows.card,
   },
 });

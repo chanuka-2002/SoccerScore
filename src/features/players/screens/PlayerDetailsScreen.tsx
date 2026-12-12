@@ -8,7 +8,16 @@ import { EmptyState } from '../../../components/EmptyState';
 import { ErrorState } from '../../../components/ErrorState';
 import { LoadingIndicator } from '../../../components/LoadingIndicator';
 import { useGetPlayerDetailsQuery, sportsErrorMessage } from '../../../services/sportsApi';
-import { colors, fontSizes, fontWeights, radii, spacing, touchTargets } from '../../../theme';
+import {
+  borders,
+  colors,
+  fontSizes,
+  fontWeights,
+  radii,
+  shadows,
+  spacing,
+  touchTargets,
+} from '../../../theme';
 import type { RootStackParamList } from '../../../navigation/types';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { PlayerFavouriteToggle } from '../../favourites/components/PlayerFavouriteToggle';
@@ -42,7 +51,11 @@ export function PlayerDetailsScreen({ route }: Props) {
         {player ? (
           <>
             <View style={styles.hero}>
-              <PlayerAvatar uri={player.imageUrl} size={112} />
+              <PlayerAvatar
+                uri={player.imageUrl}
+                size={112}
+                accessibilityLabel={`${player.name} photo`}
+              />
               <Text accessibilityRole="header" style={styles.title}>
                 {player.name}
               </Text>
@@ -108,6 +121,9 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     backgroundColor: colors.surface,
     borderRadius: radii.large,
+    borderWidth: borders.hairline,
+    borderColor: colors.border,
+    ...shadows.card,
   },
   title: {
     color: colors.text,
@@ -120,6 +136,9 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     backgroundColor: colors.surface,
     borderRadius: radii.medium,
+    borderWidth: borders.hairline,
+    borderColor: colors.border,
+    ...shadows.card,
   },
   heading: { color: colors.text, fontSize: fontSizes.title, fontWeight: fontWeights.semibold },
   body: { color: colors.text, fontSize: fontSizes.body, lineHeight: fontSizes.body + spacing.xs },
@@ -133,6 +152,9 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     backgroundColor: colors.surface,
     borderRadius: radii.medium,
+    borderWidth: borders.hairline,
+    borderColor: colors.border,
+    ...shadows.card,
   },
   copy: { flex: 1, gap: spacing.xs },
 });

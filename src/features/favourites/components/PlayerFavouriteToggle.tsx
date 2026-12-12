@@ -21,6 +21,11 @@ export function PlayerFavouriteToggle({ player }: { player: Player }) {
       accessibilityRole="button"
       accessibilityLabel={`${selected ? 'Remove' : 'Add'} ${player.name} ${selected ? 'from' : 'to'} favourites`}
       accessibilityState={{ checked: selected, disabled: !ready }}
+      accessibilityHint={
+        selected
+          ? 'Removes this player from your saved players'
+          : 'Saves this player to your favourites'
+      }
       disabled={!userId || !ready}
       hitSlop={8}
       onPress={() =>

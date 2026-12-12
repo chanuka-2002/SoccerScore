@@ -292,7 +292,12 @@ const styles = StyleSheet.create({
     backgroundColor: colors.errorSurface,
   },
   errorText: { color: colors.error, fontSize: fontSizes.bodySmall, lineHeight: 20 },
-  visibilityButton: { padding: spacing.xs },
+  visibilityButton: {
+    minWidth: spacing.xxl + spacing.md,
+    minHeight: spacing.xxl + spacing.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   footer: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.xs },
   footerText: { color: colors.textMuted, fontSize: fontSizes.bodySmall },
   link: { alignSelf: 'flex-start', paddingVertical: spacing.xxs },

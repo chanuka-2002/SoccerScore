@@ -20,7 +20,16 @@ import {
 import { ClubBadge } from '../components/ClubBadge';
 import { websiteUrl } from '../../../utils/websiteUrl';
 import { FavouriteToggle } from '../../favourites/components/FavouriteToggle';
-import { colors, fontSizes, fontWeights, radii, spacing, touchTargets } from '../../../theme';
+import {
+  borders,
+  colors,
+  fontSizes,
+  fontWeights,
+  radii,
+  shadows,
+  spacing,
+  touchTargets,
+} from '../../../theme';
 import type { RootStackParamList } from '../../../navigation/types';
 import { PlayerCard } from '../../players/components/PlayerCard';
 import { MatchCard } from '../../matches/components/MatchCard';
@@ -112,9 +121,14 @@ export function ClubDetailsScreen({ route }: Props) {
                     accessibilityRole="button"
                     accessibilityState={{ selected: matchSection === mode }}
                     onPress={() => setMatchSection(matchSection === mode ? null : mode)}
-                    style={styles.matchTab}
+                    style={[styles.matchTab, matchSection === mode && styles.matchTabSelected]}
                   >
-                    <Text style={styles.matchTabText}>
+                    <Text
+                      style={[
+                        styles.matchTabText,
+                        matchSection === mode && styles.matchTabTextSelected,
+                      ]}
+                    >
                       {mode === 'upcoming' ? 'Upcoming' : 'Results'}
                     </Text>
                   </Pressable>
@@ -229,15 +243,26 @@ const styles = StyleSheet.create({
   content: { gap: spacing.lg, paddingBottom: spacing.lg },
   hero: {
     backgroundColor: colors.surface,
+    borderWidth: borders.hairline,
+    borderColor: colors.border,
     borderRadius: radii.large,
     padding: spacing.lg,
     gap: spacing.sm,
+    ...shadows.card,
   },
   title: { color: colors.text, fontSize: fontSizes.heading, fontWeight: fontWeights.bold },
   heading: { color: colors.text, fontSize: fontSizes.title, fontWeight: fontWeights.semibold },
   body: { color: colors.text, fontSize: fontSizes.body, lineHeight: fontSizes.body + spacing.xs },
   source: { color: colors.textMuted, fontSize: fontSizes.caption },
-  squad: { gap: spacing.sm },
+  squad: {
+    gap: spacing.sm,
+    padding: spacing.md,
+    borderRadius: radii.large,
+    borderWidth: borders.hairline,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    ...shadows.card,
+  },
   matchTabs: { flexDirection: 'row', gap: spacing.xs },
   matchTab: {
     minHeight: touchTargets.minimum,
@@ -251,7 +276,17 @@ const styles = StyleSheet.create({
     fontSize: fontSizes.bodySmall,
     fontWeight: fontWeights.semibold,
   },
-  section: { gap: spacing.sm },
+  matchTabSelected: { backgroundColor: colors.primaryDark },
+  matchTabTextSelected: { color: colors.textOnPrimary },
+  section: {
+    gap: spacing.sm,
+    padding: spacing.md,
+    borderRadius: radii.medium,
+    borderWidth: borders.hairline,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    ...shadows.card,
+  },
   link: {
     flexDirection: 'row',
     alignItems: 'center',

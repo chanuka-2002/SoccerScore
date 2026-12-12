@@ -19,7 +19,7 @@ import { MatchDetailsScreen } from '../features/matches/screens/MatchDetailsScre
 import { LeagueDetailsScreen } from '../features/leagues/screens/LeagueDetailsScreen';
 import { PlayerDetailsScreen } from '../features/players/screens/PlayerDetailsScreen';
 import { AboutScreen } from '../features/settings/screens/AboutScreen';
-import { colors } from '../theme';
+import { colors, fontSizes, fontWeights } from '../theme';
 import { AuthStack } from './AuthStack';
 import { MainTabs } from './MainTabs';
 import type { RootStackParamList } from './types';
@@ -72,8 +72,13 @@ export function RootNavigator() {
       initialRouteName={authenticated ? 'MainTabs' : 'AuthStack'}
       screenOptions={{
         headerStyle: { backgroundColor: colors.surface },
-        headerTintColor: colors.text,
-        headerTitleStyle: { color: colors.text },
+        headerTintColor: colors.primary,
+        headerTitleStyle: {
+          color: colors.text,
+          fontSize: fontSizes.body,
+          fontWeight: fontWeights.semibold,
+        },
+        headerShadowVisible: false,
         contentStyle: { backgroundColor: colors.background },
       }}
     >

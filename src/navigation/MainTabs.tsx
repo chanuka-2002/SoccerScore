@@ -31,10 +31,17 @@ export function MainTabs() {
         tabBarStyle: {
           backgroundColor: colors.surface,
           borderTopColor: colors.border,
+          borderTopWidth: 1,
           minHeight: touchTargets.comfortable + spacing.md,
           paddingBottom: spacing.xs,
           paddingTop: spacing.xs,
+          elevation: 8,
+          shadowColor: colors.secondary,
+          shadowOffset: { width: 0, height: -2 },
+          shadowOpacity: 0.06,
+          shadowRadius: 8,
         },
+        tabBarItemStyle: { minHeight: touchTargets.minimum },
         tabBarLabelStyle: { fontSize: fontSizes.caption, fontWeight: '600' },
         tabBarIcon: ({ color, size }) => (
           <Feather color={color} name={icons[route.name]} size={size} />

@@ -8,6 +8,7 @@ import {
   fontWeights,
   radii,
   spacing,
+  shadows,
   touchTargets,
 } from '../../../theme';
 import type { LeagueSummary } from '../types';
@@ -27,7 +28,7 @@ export const LeagueCard = memo(function LeagueCard({
       onPress={() => onPress(league.id)}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >
-      <LeagueBadge uri={league.logoUrl} />
+      <LeagueBadge uri={league.logoUrl} name={league.name} />
       <View style={styles.copy}>
         <Text style={styles.name}>{league.name}</Text>
         <Text style={styles.country}>{league.country ?? 'Country unavailable'}</Text>
@@ -48,6 +49,7 @@ const styles = StyleSheet.create({
     borderWidth: borders.hairline,
     borderColor: colors.border,
     backgroundColor: colors.surface,
+    ...shadows.card,
   },
   pressed: { backgroundColor: colors.surfaceSubtle },
   copy: { flex: 1, gap: spacing.xxs },

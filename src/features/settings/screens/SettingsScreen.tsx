@@ -127,6 +127,7 @@ const styles = StyleSheet.create({
     margin: spacing.xs,
     borderRadius: radii.medium,
     backgroundColor: colors.error,
+    paddingHorizontal: spacing.md,
   },
   logoutText: {
     color: colors.textOnPrimary,
