@@ -19,10 +19,25 @@ import {
 } from '../features/leagues/leagueMappers';
 import type { PlayerDetails, PlayerSummary } from '../features/players/types';
 import { mapPlayerDetails, mapPlayerSummaries } from '../features/players/playerMappers';
+import type { MatchDetails, MatchMode, MatchSummary } from '../features/matches/types';
+import { mapMatchDetails, mapMatchSummaries } from '../features/matches/matchMappers';
 
 export interface LeagueStandingsQuery {
   leagueId: string;
   season: string;
+}
+
+export interface ClubMatchesQuery {
+  clubId: string;
+  mode: MatchMode;
+}
+export interface LeagueMatchesQuery {
+  leagueId: string;
+  mode: MatchMode;
+}
+
+function validProviderId(value: string): boolean {
+  return /^\d+$/.test(value);
 }
 
 const request = fetchBaseQuery({ baseUrl: appConfig.apis.theSportsDbBaseUrl, timeout: 15000 });
@@ -269,6 +284,60 @@ export const sportsApi = createApi({
         }
       },
     }),
+    getClubMatches: builder.query<MatchSummary[], ClubMatchesQuery>({
+      async queryFn({ clubId, mode }, _api, _options, fetch) {
+        if (!validProviderId(clubId))
+          return { error: { status: 'CUSTOM_ERROR', error: 'This club ID is invalid.' } };
+        const result = await fetch({
+          url: mode === 'upcoming' ? 'eventsnext.php' : 'eventslast.php',
+          params: { id: clubId },
+        });
+        if (result.error) return { error: result.error };
+        try {
+          return { data: mapMatchSummaries(result.data) };
+        } catch {
+          return {
+            error: { status: 'CUSTOM_ERROR', error: 'The provider returned unusable match data.' },
+          };
+        }
+      },
+    }),
+    getLeagueMatches: builder.query<MatchSummary[], LeagueMatchesQuery>({
+      async queryFn({ leagueId, mode }, _api, _options, fetch) {
+        if (!validProviderId(leagueId))
+          return { error: { status: 'CUSTOM_ERROR', error: 'This league ID is invalid.' } };
+        const result = await fetch({
+          url: mode === 'upcoming' ? 'eventsnextleague.php' : 'eventspastleague.php',
+          params: { id: leagueId },
+        });
+        if (result.error) return { error: result.error };
+        try {
+          return { data: mapMatchSummaries(result.data) };
+        } catch {
+          return {
+            error: { status: 'CUSTOM_ERROR', error: 'The provider returned unusable match data.' },
+          };
+        }
+      },
+    }),
+    getMatchDetails: builder.query<MatchDetails | null, string>({
+      async queryFn(eventId, _api, _options, fetch) {
+        if (!validProviderId(eventId))
+          return { error: { status: 'CUSTOM_ERROR', error: 'This event ID is invalid.' } };
+        const result = await fetch({ url: 'lookupevent.php', params: { id: eventId } });
+        if (result.error) return { error: result.error };
+        try {
+          return { data: mapMatchDetails(result.data, eventId) };
+        } catch {
+          return {
+            error: {
+              status: 'CUSTOM_ERROR',
+              error: 'The provider returned unusable match details.',
+            },
+          };
+        }
+      },
+    }),
   }),
 });
 
@@ -283,4 +352,7 @@ export const {
   useGetPlayersByClubQuery,
   useSearchPlayersQuery,
   useGetPlayerDetailsQuery,
+  useGetClubMatchesQuery,
+  useGetLeagueMatchesQuery,
+  useGetMatchDetailsQuery,
 } = sportsApi;

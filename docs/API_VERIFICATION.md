@@ -225,3 +225,23 @@ The probe set returned no HTTP 429; this does not establish available quota or a
 
 Search verification here established exact, partial, lowercase and no-match behavior only for the tested responses. It does not resolve the existing T07 one-result/coverage limitations. Search in T09 supplements that provider result solely with matching player rows already present in RTK Query squad cache; it never fetches every club squad to build a catalogue.
 
+## T10 — Match and results endpoints — 2026-12-12
+
+Codex issued actual HTTP requests through the locally configured TheSportsDB v1 public key. The key and full credential-bearing URLs were not printed or recorded. The endpoint paths and observed response collection names were:
+
+| Request | HTTP / observed result |
+|---|---|
+| eventsnext.php?id=133604 | 200; events contained one event. Event ID, league ID, season, event title, timestamp, date/date-local, time/time-local, home/away names and IDs, home/away badge fields, nullable scores, status and venue fields were present in the sampled object. Both upcoming score fields were null. |
+| eventslast.php?id=133604 | 200; results contained one event; the same event identity/team/date/status fields and score fields were present. |
+| eventsnextleague.php?id=4328 | 200; events contained one event; upcoming scores were null. |
+| eventspastleague.php?id=4328 | 200; events contained one event. The sampled score values were strings (including a valid zero); strStatus was 1H in the subsequent point-in-time probe. This describes only the provider's returned status at request time; the application does not advertise a live-score service. |
+| lookupevent.php?id=<event ID returned by the preceding real response> | 200; events contained one record matching the requested event ID. |
+
+The documented free-tier endpoint limit remains one event for each sampled next/previous team or league request (paid tiers have larger limits). These calls confirmed one returned event in the live sample; they do not guarantee that an event is always available, that the event is the only relevant schedule item, or that coverage is complete. The shared free-key rate limit remains documented as 30 requests/minute, but this T10 probe did not independently measure or deliberately exhaust it. Existing 429 cooldown behavior is retained.
+
+The provider returns dateEvent, dateEventLocal, strTime, strTimeLocal, and strTimestamp. This probe found identical local/non-local date and time values for the one inspected event but did not establish a general timezone contract. The app keeps validated date/time strings, prefers the provider's local-named fields when present, labels time as provider time with timezone unspecified, and does not convert to device/UTC time. strStatus is normalized only from explicit known values; an old date alone never marks an event finished. Scores accept safe non-negative integer strings/numbers and preserve zero/null. The card displays a score only when provider status explicitly maps to finished and both scores are present; scheduled/upcoming events show VS, never a fabricated 0-0.
+
+The UI requests only the selected league/mode in Matches, and event requests on Club/League Details are deferred until that section is opened. Home previews request upcoming and recent results only for its displayed league (the selected league, or Premier League when All Leagues is selected). RTK Query shares/caches these requests through the existing sports service and 429 cooldown. Event IDs alone are passed to Match Details; provider IDs are used for team/league navigation only when valid.
+
+Coverage remains incomplete and the free event cap materially limits visible schedules/results. No native pagination or complete/live score coverage is claimed. Rate limits remain shared and uncertain; no deliberate quota exhaustion was attempted. Earlier T05 lecturer/rubric approval uncertainty, T07 one-remote-result search limitation, T08 partial league/standings coverage, T09 squad/player-search coverage and the Expo Router root-detection notice remain applicable; see their task sections above.
+

@@ -13,6 +13,7 @@ import { EmptyState } from '../../../components/EmptyState';
 import { LoadingIndicator } from '../../../components/LoadingIndicator';
 import {
   useGetClubDetailsQuery,
+  useGetClubMatchesQuery,
   useGetPlayersByClubQuery,
   sportsErrorMessage,
 } from '../../../services/sportsApi';
@@ -22,6 +23,8 @@ import { FavouriteToggle } from '../../favourites/components/FavouriteToggle';
 import { colors, fontSizes, fontWeights, radii, spacing, touchTargets } from '../../../theme';
 import type { RootStackParamList } from '../../../navigation/types';
 import { PlayerCard } from '../../players/components/PlayerCard';
+import { MatchCard } from '../../matches/components/MatchCard';
+import type { MatchMode } from '../../matches/types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ClubDetails'>;
 type Navigation = NativeStackNavigationProp<RootStackParamList>;
@@ -43,6 +46,11 @@ export function ClubDetailsScreen({ route }: Props) {
   } = useGetPlayersByClubQuery(route.params.clubId);
   const leagueLink = typeof leagueId === 'string' && /^\d+$/.test(leagueId) ? { leagueId } : null;
   const [linkError, setLinkError] = useState<string | null>(null);
+  const [matchSection, setMatchSection] = useState<MatchMode | null>(null);
+  const clubMatches = useGetClubMatchesQuery(
+    { clubId: route.params.clubId, mode: matchSection ?? 'upcoming' },
+    { skip: matchSection === null },
+  );
   const openWebsite = async () => {
     const url = websiteUrl(club?.website);
     if (!url) return;
@@ -93,6 +101,59 @@ export function ClubDetailsScreen({ route }: Props) {
             />
             <Section title="Stadium" text={club.stadium ?? 'Stadium information unavailable.'} />
             <Section title="Location" text={club.location ?? 'Location unavailable.'} />
+            <View style={styles.squad}>
+              <Text accessibilityRole="header" style={styles.heading}>
+                Fixtures and results
+              </Text>
+              <View style={styles.matchTabs}>
+                {(['upcoming', 'results'] as const).map((mode) => (
+                  <Pressable
+                    key={mode}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: matchSection === mode }}
+                    onPress={() => setMatchSection(matchSection === mode ? null : mode)}
+                    style={styles.matchTab}
+                  >
+                    <Text style={styles.matchTabText}>
+                      {mode === 'upcoming' ? 'Upcoming' : 'Results'}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+              {matchSection ? (
+                <>
+                  {clubMatches.isFetching ? (
+                    <LoadingIndicator label="Loading club events…" />
+                  ) : null}
+                  {clubMatches.error ? (
+                    <ErrorState
+                      message={sportsErrorMessage(clubMatches.error)}
+                      onRetry={
+                        clubMatches.isFetching ? undefined : () => void clubMatches.refetch()
+                      }
+                    />
+                  ) : null}
+                  {clubMatches.currentData?.map((match) => (
+                    <MatchCard
+                      key={match.id}
+                      match={match}
+                      onPress={(matchId) => navigation.navigate('MatchDetails', { matchId })}
+                    />
+                  ))}
+                  {!clubMatches.isFetching &&
+                  !clubMatches.error &&
+                  !clubMatches.currentData?.length ? (
+                    <EmptyState
+                      title="No event available"
+                      description="The provider returned no event for this club and selection."
+                    />
+                  ) : null}
+                  <Text style={styles.source}>
+                    The free endpoint returns at most one event per request.
+                  </Text>
+                </>
+              ) : null}
+            </View>
             <View style={styles.squad}>
               <Text accessibilityRole="header" style={styles.heading}>
                 Available players
@@ -177,6 +238,19 @@ const styles = StyleSheet.create({
   body: { color: colors.text, fontSize: fontSizes.body, lineHeight: fontSizes.body + spacing.xs },
   source: { color: colors.textMuted, fontSize: fontSizes.caption },
   squad: { gap: spacing.sm },
+  matchTabs: { flexDirection: 'row', gap: spacing.xs },
+  matchTab: {
+    minHeight: touchTargets.minimum,
+    justifyContent: 'center',
+    paddingHorizontal: spacing.md,
+    borderRadius: radii.pill,
+    backgroundColor: colors.surfaceSubtle,
+  },
+  matchTabText: {
+    color: colors.text,
+    fontSize: fontSizes.bodySmall,
+    fontWeight: fontWeights.semibold,
+  },
   section: { gap: spacing.sm },
   link: {
     flexDirection: 'row',
