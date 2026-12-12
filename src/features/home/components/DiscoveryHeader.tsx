@@ -1,0 +1,91 @@
+import { Feather } from '@expo/vector-icons';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { ClubCard } from '../../clubs/components/ClubCard';
+import { discoveryLeagues, type DiscoveryLeague } from '../../clubs/leagues';
+import type { ClubSummary } from '../../../types/football';
+import { colors, fontSizes, fontWeights, radii, spacing, touchTargets } from '../../../theme';
+
+type Props = {
+  firstName: string;
+  selected: DiscoveryLeague;
+  onSelect: (league: DiscoveryLeague) => void;
+  featured: ClubSummary[];
+  onClubPress: (id: string) => void;
+};
+export function DiscoveryHeader({ firstName, selected, onSelect, featured, onClubPress }: Props) {
+  return (
+    <View style={styles.sections}>
+      <View style={styles.hero}>
+        <Feather name="globe" size={spacing.xl} color={colors.accent} />
+        <Text style={styles.brand}>SOCCERSCORE</Text>
+        <Text style={styles.welcome}>Welcome, {firstName}</Text>
+        <Text style={styles.intro}>Discover the clubs. Explore their stories.</Text>
+      </View>
+      <Text accessibilityRole="header" style={styles.heading}>
+        Browse leagues
+      </Text>
+      <View style={styles.leagues}>
+        {discoveryLeagues.map((league) => (
+          <Pressable
+            key={league.query}
+            accessibilityRole="button"
+            accessibilityState={{ selected: selected === league.query }}
+            onPress={() => onSelect(league.query)}
+            style={[styles.chip, selected === league.query && styles.selected]}
+          >
+            <Text style={[styles.chipText, selected === league.query && styles.selectedText]}>
+              {league.name}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+      {featured.length ? (
+        <>
+          <Text accessibilityRole="header" style={styles.heading}>
+            Featured clubs
+          </Text>
+          <Text style={styles.note}>A selection from this league, ordered by name.</Text>
+          {featured.map((club) => (
+            <ClubCard key={club.id} club={club} onPress={onClubPress} />
+          ))}
+        </>
+      ) : null}
+      <Text accessibilityRole="header" style={styles.heading}>
+        Discover clubs
+      </Text>
+      <Text style={styles.note}>
+        TheSportsDB free coverage returns up to 10 clubs per league, not a complete league roster.
+      </Text>
+    </View>
+  );
+}
+const styles = StyleSheet.create({
+  sections: { gap: spacing.md, paddingBottom: spacing.md },
+  hero: {
+    backgroundColor: colors.secondary,
+    borderRadius: radii.large,
+    padding: spacing.lg,
+    gap: spacing.sm,
+  },
+  brand: { color: colors.accent, fontSize: fontSizes.bodySmall, fontWeight: fontWeights.bold },
+  welcome: {
+    color: colors.textOnPrimary,
+    fontSize: fontSizes.heading,
+    fontWeight: fontWeights.bold,
+  },
+  intro: { color: colors.textOnPrimary, fontSize: fontSizes.body },
+  heading: { color: colors.text, fontSize: fontSizes.title, fontWeight: fontWeights.bold },
+  note: { color: colors.textMuted, fontSize: fontSizes.bodySmall },
+  leagues: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
+  chip: {
+    backgroundColor: colors.surfaceSubtle,
+    borderRadius: radii.pill,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    minHeight: touchTargets.minimum,
+    justifyContent: 'center',
+  },
+  selected: { backgroundColor: colors.primaryDark },
+  chipText: { color: colors.text, fontSize: fontSizes.bodySmall, fontWeight: fontWeights.semibold },
+  selectedText: { color: colors.textOnPrimary },
+});

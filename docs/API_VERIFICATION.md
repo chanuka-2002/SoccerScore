@@ -8,6 +8,27 @@
 
 ## Method and evidence rules
 
+### T04 final re-verification — 2026-12-12
+
+The provider's [official documentation](https://www.thesportsdb.com/documentation) was rechecked and identifies `123` as its public free test key. Set `EXPO_PUBLIC_THESPORTSDB_API_KEY=123` in an ignored local `.env`, with base `https://www.thesportsdb.com/api/v1/json`. This public value is not a private credential; never embed private/paid keys in the client.
+
+Fresh HTTP GET requests made by Codex using `/123/` returned:
+
+| Endpoint/query | HTTP | Observed result |
+|---|---:|---|
+| `search_all_teams.php?l=English_Premier_League` | 200 | 10 clubs, 10 unique IDs within response |
+| `search_all_teams.php?l=Spanish_La_Liga` | 200 | 10 clubs, 10 unique IDs within response |
+| `search_all_teams.php?l=German_Bundesliga` | 200 | 10 clubs, 10 unique IDs within response |
+| `search_all_teams.php?l=Italian_Serie_A` | 200 | 10 clubs, 10 unique IDs within response |
+| `search_all_teams.php?l=French_Ligue_1` | 200 | 10 clubs, 10 unique IDs within response |
+| `lookupteam.php?id=133604` | 200 | One record, matching ID 133604 |
+
+These response sizes do not establish complete league coverage. Cross-league overlap and ignored page parameters were measured in T01 and were not remeasured here. Official documentation still states 30 requests/minute for free users and HTTP 429 when exceeded; quota exhaustion was not tested. Lecturer approval for non-native pagination remains outstanding. Incomplete standings, squads and fixtures remain provider limitations.
+
+The developer separately reports 26/26 Expo Go checks passed with public test key 123. Codex performed the HTTP requests above, not those device tests.
+
+### Original T01 method
+
 - DummyJSON requests were sent with PowerShell/.NET `HttpClient`; response status and a sanitized list of JSON field names were recorded. The login and registration test values were kept in memory and are intentionally omitted here.
 - TheSportsDB v1 requests used the public shared free v1 key. The key value is redacted from this report. Calls were made with `HttpClient`; all status codes and response envelope/array sizes below are observed results.
 - Empty/unknown searches and the `page=2` experiment were performed as real requests. An HTTP 200 response with an empty array is recorded as an empty result, not endpoint failure.
