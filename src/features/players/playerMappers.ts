@@ -45,6 +45,45 @@ export function safePlayerImageUrl(value: unknown): string | null {
   }
 }
 
+export type PlayerRoleClassification = 'active-player' | 'coaching-staff' | 'unclassified';
+
+/** Only provider statuses observed and explicitly understood are classified. */
+export function classifyPlayerRole(role: string | null): PlayerRoleClassification {
+  switch (role?.trim().toLocaleLowerCase()) {
+    case 'active':
+      return 'active-player';
+    case 'coaching':
+      return 'coaching-staff';
+    default:
+      return 'unclassified';
+  }
+}
+
+export function playerRoleLabel(role: string | null): string {
+  switch (classifyPlayerRole(role)) {
+    case 'active-player':
+      return 'Provider status: Active';
+    case 'coaching-staff':
+      return 'Coaching staff';
+    case 'unclassified':
+      return role ? `Provider status: ${role}` : 'Role not provided; classification unknown';
+  }
+}
+
+export function splitSquadRecords(players: readonly PlayerSummary[]): {
+  activePlayers: PlayerSummary[];
+  otherRecords: PlayerSummary[];
+} {
+  return players.reduce<{ activePlayers: PlayerSummary[]; otherRecords: PlayerSummary[] }>(
+    (groups, player) => {
+      if (classifyPlayerRole(player.role) === 'active-player') groups.activePlayers.push(player);
+      else groups.otherRecords.push(player);
+      return groups;
+    },
+    { activePlayers: [], otherRecords: [] },
+  );
+}
+
 export function mapPlayerSummary(value: unknown): PlayerSummary | null {
   const item = record(value);
   if (!item) return null;

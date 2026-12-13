@@ -1,9 +1,12 @@
 import { describe, expect, it } from '@jest/globals';
 import {
   calculatePlayerAge,
+  classifyPlayerRole,
   mapPlayerDetails,
   mapPlayerSummaries,
+  playerRoleLabel,
   safePlayerImageUrl,
+  splitSquadRecords,
 } from '../../src/features/players/playerMappers';
 
 const player = (overrides: Record<string, unknown> = {}) => ({
@@ -69,6 +72,41 @@ describe('player response mapping', () => {
     expect(safePlayerImageUrl('https://example.test/a.png')).toBe('https://example.test/a.png');
     expect(safePlayerImageUrl('http://example.test/a.png')).toBeNull();
     expect(safePlayerImageUrl('javascript:alert(1)')).toBeNull();
+  });
+});
+
+describe('provider squad role classification', () => {
+  it('classifies only the verified Active and Coaching statuses', () => {
+    expect(classifyPlayerRole('Active')).toBe('active-player');
+    expect(classifyPlayerRole(' coaching ')).toBe('coaching-staff');
+    expect(classifyPlayerRole('Retired')).toBe('unclassified');
+    expect(classifyPlayerRole(null)).toBe('unclassified');
+  });
+
+  it('keeps active players separate from coaching and unknown records in stable order', () => {
+    const mapped = mapPlayerSummaries({
+      player: [
+        player({ idPlayer: '1', strStatus: 'Active' }),
+        player({ idPlayer: '2', strStatus: 'Coaching', strPosition: 'Assistant Coach' }),
+        player({ idPlayer: '3', strStatus: null }),
+        player({ idPlayer: '4', strStatus: 'Staff' }),
+        null,
+        player({ idPlayer: '1', strPlayer: 'Duplicate' }),
+      ],
+    });
+    const split = splitSquadRecords(mapped);
+
+    expect(split.activePlayers.map(({ id }) => id)).toEqual(['1']);
+    expect(split.otherRecords.map(({ id }) => id)).toEqual(['2', '3', '4']);
+    expect(split.otherRecords.map(({ role }) => classifyPlayerRole(role))).toEqual([
+      'coaching-staff',
+      'unclassified',
+      'unclassified',
+    ]);
+  });
+
+  it('describes absent provider classification explicitly without asserting active-player status', () => {
+    expect(playerRoleLabel(null)).toBe('Role not provided; classification unknown');
   });
 });
 
