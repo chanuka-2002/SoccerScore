@@ -225,6 +225,14 @@ The probe set returned no HTTP 429; this does not establish available quota or a
 
 Search verification here established exact, partial, lowercase and no-match behavior only for the tested responses. It does not resolve the existing T07 one-result/coverage limitations. Search in T09 supplements that provider result solely with matching player rows already present in RTK Query squad cache; it never fetches every club squad to build a catalogue.
 
+### T13 role-classification implementation correction — 2026-12-13
+
+The T09 sample above is the available live-field evidence; no additional API calls were made during T13 because the recorded responses establish `strStatus=Active` and `strStatus=Coaching`, and additional probing was unnecessary. The earlier sentence that “squad mapping removes records explicitly marked Coaching” was true only for that known value and did not describe safe handling of absent or other statuses. It must not be read as proof that all staff roles are identifiable or filtered.
+
+The corrected app classifies only case-insensitive `Active` as a confirmed active player and the observed `Coaching` status as coaching staff. Missing and other/unrecognized status values are retained and presented in a separate “Other or unclassified squad records” section, not as active players. Their cards identify the provider status (or that classification is unknown), and player-favourite controls are limited to confirmed active players. Club-ID filtering, malformed-record rejection, stable provider order, and first-occurrence ID deduplication are preserved. Player details remain ID-addressable and display the provider classification; an unclassified/coaching record is not offered as a player favourite.
+
+This is a conservative interpretation of the observed provider fields, not a guarantee that `Active` means a complete or current roster, nor that every coaching/staff title uses the exact `Coaching` value. Other values remain unclassified rather than guessed. Search can still return provider rows whose status is missing or unfamiliar; the UI labels their status and does not offer them a player-favourite action. The 10-record free squad cap and incomplete player/squad search coverage remain.
+
 ## T10 — Match and results endpoints — 2026-12-12
 
 Codex issued actual HTTP requests through the locally configured TheSportsDB v1 public key. The key and full credential-bearing URLs were not printed or recorded. The endpoint paths and observed response collection names were:

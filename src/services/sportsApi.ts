@@ -232,8 +232,7 @@ export const sportsApi = createApi({
         try {
           return {
             data: mapPlayerSummaries(result.data).filter(
-              (player) =>
-                player.currentClub?.id === clubId && player.role?.toLowerCase() !== 'coaching',
+              (player) => player.currentClub?.id === clubId,
             ),
           };
         } catch {

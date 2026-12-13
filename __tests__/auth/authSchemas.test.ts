@@ -31,6 +31,70 @@ describe('authentication schemas', () => {
     ).toBe(false);
   });
 
+  it('rejects each missing registration field', () => {
+    const validRegistration: Record<string, string> = {
+      firstName: 'Alex',
+      lastName: 'Forward',
+      username: 'alex-forward',
+      email: 'alex@example.com',
+      password: 'password-123',
+      confirmPassword: 'password-123',
+    };
+    const requiredFields = [
+      'firstName',
+      'lastName',
+      'username',
+      'email',
+      'password',
+      'confirmPassword',
+    ];
+
+    for (const field of requiredFields) {
+      const missingField = { ...validRegistration };
+      delete missingField[field];
+      expect(registrationSchema.safeParse(missingField).success).toBe(false);
+    }
+  });
+
+  it('rejects blank required values and whitespace-only names, usernames and email', () => {
+    const validRegistration = {
+      firstName: 'Alex',
+      lastName: 'Forward',
+      username: 'alex-forward',
+      email: 'alex@example.com',
+      password: 'password-123',
+      confirmPassword: 'password-123',
+    };
+    const requiredFields = [
+      'firstName',
+      'lastName',
+      'username',
+      'email',
+      'password',
+      'confirmPassword',
+    ] as const;
+
+    for (const field of requiredFields) {
+      expect(registrationSchema.safeParse({ ...validRegistration, [field]: '' }).success).toBe(
+        false,
+      );
+    }
+
+    for (const field of ['firstName', 'lastName', 'username', 'email'] as const) {
+      expect(registrationSchema.safeParse({ ...validRegistration, [field]: '   ' }).success).toBe(
+        false,
+      );
+    }
+
+    expect(
+      registrationSchema.safeParse({
+        ...validRegistration,
+        password: '       ',
+        confirmPassword: '       ',
+      }).success,
+    ).toBe(false);
+  });
+
   it('rejects password confirmation mismatches', () => {
     const result = registrationSchema.safeParse({
       firstName: 'Alex',

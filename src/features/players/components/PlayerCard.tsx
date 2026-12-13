@@ -12,6 +12,7 @@ import {
   touchTargets,
 } from '../../../theme';
 import type { PlayerSummary } from '../types';
+import { classifyPlayerRole, playerRoleLabel } from '../playerMappers';
 import { PlayerAvatar } from './PlayerAvatar';
 import { PlayerFavouriteToggle } from '../../favourites/components/PlayerFavouriteToggle';
 
@@ -26,7 +27,7 @@ export const PlayerCard = memo(function PlayerCard({
     <View style={styles.card}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`View ${player.name} player details`}
+        accessibilityLabel={`View details for ${player.name}`}
         onPress={() => onPress(player.id)}
         style={({ pressed }) => [styles.content, pressed && styles.pressed]}
       >
@@ -39,10 +40,13 @@ export const PlayerCard = memo(function PlayerCard({
             {player.nationality ? ` · ${player.nationality}` : ''}
             {player.currentClub?.name ? ` · ${player.currentClub.name}` : ''}
           </Text>
+          <Text style={styles.role}>{playerRoleLabel(player.role)}</Text>
         </View>
         <Feather name="chevron-right" size={spacing.lg} color={colors.primary} />
       </Pressable>
-      <PlayerFavouriteToggle player={player} />
+      {classifyPlayerRole(player.role) === 'active-player' ? (
+        <PlayerFavouriteToggle player={player} />
+      ) : null}
     </View>
   );
 });
@@ -68,5 +72,6 @@ const styles = StyleSheet.create({
   copy: { flex: 1, gap: spacing.xxs },
   name: { color: colors.text, fontSize: fontSizes.subtitle, fontWeight: fontWeights.semibold },
   meta: { color: colors.textMuted, fontSize: fontSizes.bodySmall },
+  role: { color: colors.textMuted, fontSize: fontSizes.caption },
   pressed: { opacity: 0.7 },
 });

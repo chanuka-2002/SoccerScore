@@ -32,6 +32,7 @@ import {
 } from '../../../theme';
 import type { RootStackParamList } from '../../../navigation/types';
 import { PlayerCard } from '../../players/components/PlayerCard';
+import { splitSquadRecords } from '../../players/playerMappers';
 import { MatchCard } from '../../matches/components/MatchCard';
 import type { MatchMode } from '../../matches/types';
 
@@ -54,6 +55,9 @@ export function ClubDetailsScreen({ route }: Props) {
     refetch: refetchSquad,
   } = useGetPlayersByClubQuery(route.params.clubId);
   const leagueLink = typeof leagueId === 'string' && /^\d+$/.test(leagueId) ? { leagueId } : null;
+  const { activePlayers: confirmedPlayers, otherRecords: otherSquadRecords } = splitSquadRecords(
+    squad ?? [],
+  );
   const [linkError, setLinkError] = useState<string | null>(null);
   const [matchSection, setMatchSection] = useState<MatchMode | null>(null);
   const clubMatches = useGetClubMatchesQuery(
@@ -181,14 +185,14 @@ export function ClubDetailsScreen({ route }: Props) {
                   onRetry={isSquadFetching ? undefined : () => void refetchSquad()}
                 />
               ) : null}
-              {!isSquadFetching && !squadError && squad?.length === 0 ? (
+              {!isSquadFetching && !squadError && !confirmedPlayers.length ? (
                 <EmptyState
-                  title="Squad unavailable"
-                  description="No player records were returned for this club."
+                  title="No confirmed active players"
+                  description="The provider did not identify any returned record as an active player."
                 />
               ) : null}
               {!isSquadFetching && !squadError
-                ? squad?.map((player) => (
+                ? confirmedPlayers.map((player) => (
                     <PlayerCard
                       key={player.id}
                       player={player}
@@ -196,9 +200,28 @@ export function ClubDetailsScreen({ route }: Props) {
                     />
                   ))
                 : null}
+              {!isSquadFetching && !squadError && otherSquadRecords.length ? (
+                <>
+                  <Text accessibilityRole="header" style={styles.heading}>
+                    Other or unclassified squad records
+                  </Text>
+                  <Text style={styles.body}>
+                    These records are not presented as active players because the provider status is
+                    staff-related or missing/unrecognized.
+                  </Text>
+                  {otherSquadRecords.map((record) => (
+                    <PlayerCard
+                      key={record.id}
+                      player={record}
+                      onPress={(playerId) => navigation.navigate('PlayerDetails', { playerId })}
+                    />
+                  ))}
+                </>
+              ) : null}
               <Text style={styles.source}>
-                The free provider response may include only a partial squad; coaching staff records
-                are excluded when identified.
+                The free provider response may include only a partial squad. Only records explicitly
+                marked Active are listed as players; provider coverage and other role labels are
+                incomplete.
               </Text>
             </View>
             {club.website ? (

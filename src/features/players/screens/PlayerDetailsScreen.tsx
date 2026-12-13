@@ -21,6 +21,7 @@ import {
 import type { RootStackParamList } from '../../../navigation/types';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { PlayerFavouriteToggle } from '../../favourites/components/PlayerFavouriteToggle';
+import { classifyPlayerRole, playerRoleLabel } from '../playerMappers';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'PlayerDetails'>;
 type Navigation = NavigationProp<RootStackParamList>;
@@ -59,8 +60,11 @@ export function PlayerDetailsScreen({ route }: Props) {
               <Text accessibilityRole="header" style={styles.title}>
                 {player.name}
               </Text>
-              <PlayerFavouriteToggle player={player} />
+              {classifyPlayerRole(player.role) === 'active-player' ? (
+                <PlayerFavouriteToggle player={player} />
+              ) : null}
             </View>
+            <Info title="Provider role classification" value={playerRoleLabel(player.role)} />
             <Info title="Nationality" value={player.nationality} />
             <Info title="Date of birth" value={player.dateOfBirth} />
             <Info title="Age" value={age === null ? null : `${age}`} />
