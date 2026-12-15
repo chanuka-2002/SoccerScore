@@ -243,13 +243,13 @@ See [API_VERIFICATION.md](./docs/API_VERIFICATION.md) and the [final QA report](
 
 ## Demo Video
 
-**Final narrated demonstration video (maximum three minutes):** _Link to be added after the developer records and reviews the video._
+**Final narrated demonstration video:** https://drive.google.com/file/d/114JPCHPumCcUNmvmp-yjdJhpmRS5nDDs/view?usp=sharing
 
 The assignment asks for an app-flow demonstration and a narrated technical/code walkthrough. The final link has not yet been supplied.
 
 ## AI Usage
 
-AI assistance and developer verification responsibilities are recorded in [AI_USAGE.md](./AI_USAGE.md). The developer remains responsible for reviewing, understanding and personalizing explanations before submission.
+AI assistance and developer verification responsibilities are recorded in [AI_USAGE.md](./AI_USAGE.md).
 
 ## Developer
 
